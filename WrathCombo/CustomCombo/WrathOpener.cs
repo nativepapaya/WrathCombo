@@ -201,16 +201,24 @@ public abstract class WrathOpener
             }
         }
 
-        if (CurrentState is OpenerState.OpenerReady or OpenerState.InOpener)
-        {
-            if (!ActionWatching.UpdatingActions && !HasCooldowns() && OpenerStep == 1)
-            {
-                ResetOpener();
-                return false;
-            }
+        if (CurrentState is not (OpenerState.OpenerReady or OpenerState.InOpener))
+            return false;
 
-            foreach (var (Steps, HoldDelay) in PrepullDelays.Where(x => x.Steps.Any(y => y == OpenerStep)))
+        if (OpenerStep == 1 && !ActionWatching.UpdatingActions && !HasCooldowns())
+        {
+            ResetOpener();
+            return false;
+        }
+
+        // A skipped step must not hand the button back to the normal rotation,
+        // especially before a countdown hold or between combo actions.
+        while (OpenerStep <= OpenerActions.Count)
+        {
+            foreach (var (Steps, HoldDelay) in PrepullDelays)
             {
+                if (Array.IndexOf(Steps, OpenerStep) < 0)
+                    continue;
+
                 if (DelayedStep != OpenerStep)
                 {
                     DelayedAt = DateTime.Now;
@@ -268,67 +276,44 @@ public abstract class WrathOpener
                 }
             }
 
-            if (OpenerStep <= OpenerActions.Count)
+            var action = OpenerActions[OpenerStep - 1]();
+            if (AllowUpgradeSteps.Contains(OpenerStep))
+                action = OriginalHook(action);
+            CurrentOpenerAction = action;
+
+            if ((action >= All.Items && (action == All.Items || !IncludePot || !Items.ItemReady(action - All.Items))) ||
+                SkipSteps.Any(x => Array.IndexOf(x.Steps, OpenerStep) >= 0 && x.Condition()) ||
+                (action == RoleActions.Melee.TrueNorth && !TargetNeedsPositionals()))
             {
-                actionID = CurrentOpenerAction = AllowUpgradeSteps.Any(x => x == OpenerStep) ? OriginalHook(OpenerActions[OpenerStep - 1].Invoke()) : OpenerActions[OpenerStep - 1].Invoke();
+                Svc.Log.Debug($"Skipping opener step {OpenerStep}");
+                OpenerStep++;
+                continue;
+            }
 
-                if (CurrentOpenerAction >= All.Items && (CurrentOpenerAction == All.Items || (!IncludePot & CurrentOpenerAction >= All.Items) || !Items.ItemReady(CurrentOpenerAction - All.Items)))
-                {
-                    Svc.Log.Debug($"Skipping item {CurrentOpenerAction.ActionName()} at step {OpenerStep}");
-                    OpenerStep++;
-                    return false;
-                }
-
-                foreach (var (Step, Condition) in SkipSteps.Where(x => x.Steps.Any(y => y == OpenerStep)))
-                {
-                    while (Step.Any(x => x == OpenerStep) && Condition())
-                    {
-                        Svc.Log.Debug($"Skipping from Opener Step {OpenerStep} to {OpenerStep + 1}");
-                        OpenerStep++;
-                        return false;
-                    }
-
-                    if (OpenerStep > OpenerActions.Count)
-                    {
-                        CurrentState = OpenerState.OpenerFinished;
-                        return false;
-                    }
-                }
-
-                float startValue = (VeryDelayedWeaveSteps.Any(x => x == OpenerStep)) ? 1f : 1.25f;
-                if ((DelayedWeaveSteps.Any(x => x == OpenerStep) || VeryDelayedWeaveSteps.Any(x => x == OpenerStep)) && !CanDelayedWeave(startValue, 0) && RemainingGCD > 0)
-                {
-                    actionID = All.Cease;
-                    return true;
-                }
-
-
-                if (CurrentOpenerAction == RoleActions.Melee.TrueNorth && !TargetNeedsPositionals())
-                {
-                    OpenerStep++;
-                    CurrentOpenerAction = OpenerActions[OpenerStep - 1].Invoke();
-                }
-
-
-                while (OpenerStep > 1 && !ActionReady(CurrentOpenerAction) &&
-                       !SkipSteps.Any(x => x.Steps.Any(y => y == OpenerStep)) &&
-                       ActionWatching.TimeSinceLastAction.TotalSeconds > Math.Max(Service.Configuration.OpenerTimeout, Math.Max(GCDTotal, Player.Object.TotalCastTime + 0.2f)))
-                {
-                    if (OpenerStep >= OpenerActions.Count)
-                        break;
-
-                    Svc.Log.Debug($"Skipping {CurrentOpenerAction.ActionName()}");
-                    OpenerStep++;
-
-                    CurrentOpenerAction = OpenerActions[OpenerStep - 1].Invoke();
-                }
-
-
+            bool veryLate = VeryDelayedWeaveSteps.Contains(OpenerStep);
+            if ((veryLate || DelayedWeaveSteps.Contains(OpenerStep)) &&
+                !CanDelayedWeave(veryLate ? 1f : 1.25f, 0) && RemainingGCD > 0)
+            {
+                actionID = All.Cease;
                 return true;
             }
 
+            if (OpenerStep > 1 && OpenerStep < OpenerActions.Count &&
+                ActionWatching.TimeSinceLastAction.TotalSeconds > Service.Configuration.OpenerTimeout &&
+                !SkipSteps.Any(x => Array.IndexOf(x.Steps, OpenerStep) >= 0) &&
+                ActionWatching.TimeSinceLastAction.TotalSeconds > Math.Max(GCDTotal, Player.Object.TotalCastTime + 0.2f) &&
+                !ActionReady(action))
+            {
+                Svc.Log.Debug($"Skipping {action.ActionName()}");
+                OpenerStep++;
+                continue;
+            }
+
+            actionID = action;
+            return true;
         }
 
+        CurrentState = OpenerState.OpenerFinished;
         return false;
     }
 
