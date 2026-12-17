@@ -3,7 +3,8 @@
     <PropertyGroup Condition="'$(MSBuildProjectName)' == 'WrathCombo'">
         <PackageProjectUrl>https://github.com/nativepapaya/WrathCombo</PackageProjectUrl>
         <UpstreamRevision>$([System.Version]::Parse('$(Version)').Revision)</UpstreamRevision>
-        <ForkRevision>$([MSBuild]::Add($([MSBuild]::Multiply($(UpstreamRevision), 100)), 1))</ForkRevision>
+        <ForkBuild>2</ForkBuild>
+        <ForkRevision>$([MSBuild]::Add($([MSBuild]::Multiply($(UpstreamRevision), 100)), $(ForkBuild)))</ForkRevision>
         <Version>$([System.Version]::Parse('$(Version)').ToString(3)).$(ForkRevision)</Version>
     </PropertyGroup>
     <PropertyGroup Condition="

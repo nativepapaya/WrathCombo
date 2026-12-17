@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Added 55 synced openers across 20 jobs and fixed how openers skip steps.",
+  "Changelog": "Monk spends full Chakra earlier and uses Riddle of Wind during level 90 burst. Scholar now spends Aetherflow stacks before refilling them in either opener order.",
   "Tags": [
     "combo",
     "wrath",

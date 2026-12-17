@@ -41,7 +41,13 @@ bot_git() {
 tag=${1:?Expected an upstream release tag}
 remote=${2:-https://github.com/PunishXIV/WrathCombo.git}
 key=$(version_key "$tag")
-version=${tag%.*}.$(( ${tag##*.} * 100 + 1 ))
+fork_build=$(git cat-file blob HEAD:Directory.Build.targets | python -I -c '
+import sys, xml.etree.ElementTree as ET
+sys.stdout.write(ET.parse(sys.stdin.buffer).findtext("PropertyGroup/ForkBuild", ""))')
+[[ $fork_build =~ ^[1-9][0-9]?$ ]] || die 'Expected a fork build number between 1 and 99.'
+revision=$(( ${tag##*.} * 100 + fork_build ))
+(( revision <= 65534 )) || die 'Mapped version would exceed assembly version limits.'
+version=${tag%.*}.$revision
 head=$(git rev-parse --verify HEAD)
 if branch=$(git symbolic-ref -q HEAD); then
     [[ $branch == refs/heads/main ]] || die 'Expected a checkout of main.'
