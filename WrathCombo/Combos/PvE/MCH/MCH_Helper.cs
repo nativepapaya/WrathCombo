@@ -644,9 +644,14 @@ internal partial class MCH
         if (Lvl90EarlyTools.LevelChecked)
             return Lvl90EarlyTools;
 
+        if (Lvl70.LevelChecked) return Lvl70;
+        if (Lvl80.LevelChecked) return Lvl80;
+
         return WrathOpener.Dummy;
     }
 
+    private static readonly MCHSyncedOpener Lvl70 = new(70);
+    private static readonly MCHSyncedOpener Lvl80 = new(80);
     internal static MCHLvl90EarlyToolsOpener Lvl90EarlyTools = new();
     internal static MCHLvl100EarlyWFOpener Lvl100EarlyWFOpener = new();
     internal static MCHLvl100StandardOpener Lvl100StandardOpener = new();
@@ -677,6 +682,78 @@ internal partial class MCH
             IsOffCooldown(Chainsaw) &&
             IsOffCooldown(Wildfire) &&
             IsOffCooldown(BarrelStabilizer);
+    }
+
+    private sealed class MCHSyncedOpener : MCHOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public MCHSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            PrepullDelays[0] = ([2], () => !MCH_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 4));
+
+            if (level == 80)
+            {
+                // Charged Action Mastery adds one more pair before Hypercharge.
+                OpenerActions.Insert(9, () => GaussRound);
+                OpenerActions.Insert(10, () => Ricochet);
+            }
+
+            // A fresh pull only generates 30 Battery. Spend carried Battery in buffs.
+            SkipSteps.Add(([level == 70 ? 12 : 14], () =>
+                Battery < 50 || IsRobotActive || !ActionReady(OriginalHook(RookAutoturret))));
+            DelayedWeaveSteps.Add(level == 70 ? 15 : 17);
+        }
+
+        private uint ShotCharges => MinOpenerLevel == 70 ? 2u : 3u;
+
+        public override bool HasCooldowns() =>
+            IsOffCooldown(Reassemble) &&
+            IsOffCooldown(Drill) &&
+            IsOffCooldown(OriginalHook(HotShot)) &&
+            IsOffCooldown(BarrelStabilizer) &&
+            IsOffCooldown(Wildfire) &&
+            IsOffCooldown(Hypercharge) &&
+            GetRemainingCharges(GaussRound) == ShotCharges &&
+            GetRemainingCharges(Ricochet) == ShotCharges;
+
+        // Step numbers below include the extra level 80 weaves.
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            () => Reassemble, // 2
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 3
+            () => Drill, // 4
+            () => GaussRound, // 5
+            () => Ricochet, // 6
+            () => HeatedSplitShot, // 7
+            () => BarrelStabilizer, // 8: grants the free Hypercharge
+            () => HeatedSlugShot, // 9
+            () => OriginalHook(HotShot), // 12
+            () => Ricochet, // 13
+            () => OriginalHook(RookAutoturret), // 14
+            () => HeatedCleanShot, // 15
+            () => Hypercharge, // 16
+            () => Wildfire, // 17: five Blazing Shots and the second Drill
+            () => BlazingShot, // 18
+            () => GaussRound, // 19
+            () => BlazingShot, // 20
+            () => Ricochet, // 21
+            () => BlazingShot, // 22
+            () => GaussRound, // 23
+            () => BlazingShot, // 24
+            () => Ricochet, // 25
+            () => BlazingShot, // 26
+            () => GaussRound, // 27
+            () => Drill, // 28
+            () => Ricochet, // 29
+            () => GaussRound, // 30
+            () => HeatedSplitShot, // 31
+            () => HeatedSlugShot, // 32
+            () => HeatedCleanShot // 33
+        ];
     }
 
     internal abstract class MCHLvl100OpenerBase : MCHOpenerBase

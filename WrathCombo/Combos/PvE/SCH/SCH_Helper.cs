@@ -261,16 +261,29 @@ internal partial class SCH
     
     #region Openers
     
+    private static readonly SCHSyncedOpener Lvl70 = new(70, () => Broil2, () => Bio2);
+    private static readonly SCHSyncedOpener Lvl80 = new(80, () => Broil3, () => Biolysis);
+    private static readonly SCHSyncedOpener Lvl90 = new(90, () => Broil4, () => Biolysis);
     internal static SCHOpenerMaxLevel1 Opener1 = new();
+
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (Opener1.LevelChecked)
             return Opener1;
 
         return WrathOpener.Dummy;
     }
 
-    internal abstract class SCHOpenerBase : WrathOpener
+    internal abstract class SCHOpenerBase(int[] energyDrainSteps) : WrathOpener
     {
         public override int MinOpenerLevel => 100;
         public override int MaxOpenerLevel => 109;
@@ -287,7 +300,7 @@ internal partial class SCH
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
             ([1], () => CountdownActive || InCombat() || !SCH_Opener_PrepullBlock),
-            ([9, 11, 13, 19, 21, 23], () => Gauge.Aetherflow == 0)
+            (energyDrainSteps, () => !HasAetherflow)
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
@@ -309,7 +322,44 @@ internal partial class SCH
         }
     }
 
-    internal class SCHOpenerMaxLevel1 : SCHOpenerBase
+    private sealed class SCHSyncedOpener(int level, Func<uint> broil, Func<uint> bio)
+        : SCHOpenerBase([9, 11, 13, 17, 19, 21])
+    {
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() && Gauge.SeraphTimer == 0;
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            broil, // 2
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 3
+            bio, // 4
+            () => SCH_ST_DPS_OpenerOption == 1 ? Aetherflow : Dissipation, // 5
+            broil, // 6
+            () => ChainStratagem, // 7
+            broil, // 8
+            () => EnergyDrain, // 9
+            broil, // 10
+            () => EnergyDrain, // 11
+            broil, // 12
+            () => EnergyDrain, // 13
+            broil, // 14
+            () => SCH_ST_DPS_OpenerOption == 1 ? Dissipation : Aetherflow, // 15
+            broil, // 16
+            () => EnergyDrain, // 17
+            broil, // 18
+            () => EnergyDrain, // 19
+            broil, // 20
+            () => EnergyDrain, // 21
+            broil, // 22
+            bio // 23
+        ];
+    }
+
+    internal class SCHOpenerMaxLevel1() : SCHOpenerBase([9, 11, 13, 19, 21, 23])
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [

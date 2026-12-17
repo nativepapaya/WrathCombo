@@ -158,6 +158,15 @@ internal partial class DRK
     /// <returns>A valid <see cref="WrathOpener">Opener</see>.</returns>
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (DRK_SelectedOpener == 1 && OpenerEarlyBuff.LevelChecked)
             return OpenerEarlyBuff;
 
@@ -230,15 +239,15 @@ internal partial class DRK
 
     #region Openers
 
-    private static void handleEdgeCasts
-        (uint currentAction, ref uint action, uint[] castLocations)
-    {
-        if (castLocations.Contains(currentAction) &&
-            (Gauge.HasDarkArts || LocalPlayer.CurrentMp > 3000) &&
-            CanWeave())
-            action = OriginalHook(EdgeOfDarkness);
-    }
+    private static uint WeaveOpenerEdge(uint action) =>
+        action is ScarletDelirium or Comeuppance or Torcleaver or Bloodspiller &&
+        (Gauge.HasDarkArts || LocalPlayer.CurrentMp > 3000) && CanWeave()
+            ? OriginalHook(EdgeOfDarkness)
+            : action;
 
+    private static readonly DRKSyncedOpener Lvl70 = new(70);
+    private static readonly DRKSyncedOpener Lvl80 = new(80);
+    private static readonly DRKSyncedOpener Lvl90 = new(90);
     internal static DRKOpenerMaxLevel1 Opener1 = new();
     internal static DRKOpenerEarlyBuff OpenerEarlyBuff = new();
 
@@ -253,12 +262,14 @@ internal partial class DRK
 
         internal override bool IncludePot => DRK_Opener_Potion;
 
-        public override bool HasCooldowns() =>
-            LocalPlayer.CurrentMp > 7000 && IsOffCooldown(LivingShadow) &&
+        protected static bool HasBurstCooldowns() =>
             IsOffCooldown(Delirium) && IsOffCooldown(CarveAndSpit) &&
             IsOffCooldown(SaltedEarth) &&
-            GetRemainingCharges(Shadowbringer) >= 2 &&
             (!InCombat() || CombatEngageDuration().TotalSeconds < 3);
+
+        public override bool HasCooldowns() =>
+            LocalPlayer.CurrentMp > 7000 && IsOffCooldown(LivingShadow) &&
+            HasBurstCooldowns() && GetRemainingCharges(Shadowbringer) >= 2;
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
@@ -271,6 +282,76 @@ internal partial class DRK
             2 => HardSlash,
             _ => Unmend
         };
+    }
+
+    private sealed class DRKSyncedOpener : DRKOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        private static bool Early => DRK_SelectedOpener == 1;
+        private static uint Potion() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength));
+
+        public override bool HasCooldowns() =>
+            LocalPlayer.CurrentMp >= 7000 && HasBurstCooldowns() &&
+            (Pull != Shadowstride || HasCharges(Shadowstride)) &&
+            (MinOpenerLevel < 80 || IsOffCooldown(LivingShadow)) &&
+            (MinOpenerLevel < 90 || GetRemainingCharges(Shadowbringer) >= 2);
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public DRKSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            OpenerActions = [() => All.Cease];
+
+            void AddOptional(Func<uint> action, Func<bool> skip)
+            {
+                OpenerActions.Add(action);
+                SkipSteps.Add(([OpenerActions.Count], skip));
+            }
+
+            if (level >= 80)
+            {
+                AddOptional(() => LivingShadow, () => !Early);
+                PrepullDelays.Add(([OpenerActions.Count], () => !Early || !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 3)));
+            }
+
+            OpenerActions.Add(() => Pull);
+            PrepullDelays.Add(([OpenerActions.Count], () => !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (Pull is Unmend ? 1 : Pull is Shadowstride ? 0.7f : 0))));
+
+            // Start the GCD before potting, even on a Shadowstride pull.
+            OpenerActions.Add(() => Pull is Shadowstride ? HardSlash : Potion());
+            AddOptional(() => Pull is Shadowstride ? Potion() : HardSlash, () => Pull is HardSlash);
+            OpenerActions.Add(() => level == 70 ? EdgeOfDarkness : EdgeOfShadow);
+
+            if (level >= 80)
+                AddOptional(() => LivingShadow, () => Early || Pull is not Unmend);
+            OpenerActions.Add(() => SyphonStrike);
+            if (level >= 80)
+                AddOptional(() => LivingShadow, () => Early || Pull is Unmend);
+
+            AddOptional(() => Souleater, () => Early);
+            OpenerActions.Add(() => Delirium);
+            AddOptional(() => HardSlash, () => Early || Pull is Unmend || Bursting.PartyIsBursting);
+            OpenerActions.Add(() => SaltedEarth);
+
+            // Until Enhanced Delirium the three free spenders are ordinary Bloodspillers.
+            OpenerActions.Add(() => Bloodspiller);
+            if (level == 90)
+                OpenerActions.Add(() => Shadowbringer);
+            OpenerActions.Add(() => Bloodspiller);
+            OpenerActions.Add(() => CarveAndSpit);
+            OpenerActions.Add(() => Bloodspiller);
+            if (level == 90)
+                AddOptional(() => SaltAndDarkness, () => !ActionReady(SaltAndDarkness));
+
+            // Early burst resumes the combo here. Souleater (20) + Blood Weapon (30) funds the fourth.
+            AddOptional(() => Souleater, () => !Early);
+            OpenerActions.Add(() => Bloodspiller);
+            if (level == 90)
+                OpenerActions.Add(() => Shadowbringer);
+        }
     }
 
     internal class DRKOpenerMaxLevel1 : DRKOpenerBase

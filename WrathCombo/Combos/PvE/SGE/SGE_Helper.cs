@@ -629,6 +629,15 @@ internal partial class SGE
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (ToxikonOpener.LevelChecked &&
             SGE_SelectedOpener == 0)
             return ToxikonOpener;
@@ -639,6 +648,13 @@ internal partial class SGE
 
         return WrathOpener.Dummy;
     }
+
+    private static readonly SGESyncedOpener Lvl70 =
+        new(70, () => Dosis, () => EukrasianDosis, Phlegma, () => Toxikon);
+    private static readonly SGESyncedOpener Lvl80 =
+        new(80, () => Dosis2, () => EukrasianDosis2, Phlegma2, () => Toxikon);
+    private static readonly SGESyncedOpener Lvl90 =
+        new(90, () => Dosis3, () => EukrasianDosis3, Phlegma3, () => SGE_SelectedOpener == 1 ? Pneuma : Toxikon2);
 
     internal static SGEToxikonOpener ToxikonOpener = new();
     internal static SGEPneumaOpener PneumaOpener = new();
@@ -669,6 +685,40 @@ internal partial class SGE
         public override bool HasCooldowns() =>
             GetRemainingCharges(Phlegma3) is 2 &&
             IsOffCooldown(Psyche);
+    }
+
+    private sealed class SGESyncedOpener(int level, Func<uint> dosis, Func<uint> eukrasianDosis,
+        uint phlegma, Func<uint> precast) : SGEOpenerBase
+    {
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
+
+        public override bool HasCooldowns() =>
+            GetRemainingCharges(phlegma) == 2 &&
+            (precast() == Pneuma ? IsOffCooldown(Pneuma) : HasAddersting);
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            () => Eukrasia, // 2
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 3
+            precast, // 4
+            eukrasianDosis, // 5
+            dosis, // 6
+            dosis, // 7
+            dosis, // 8
+            () => phlegma, // 9
+            () => phlegma, // 10
+            dosis, // 11
+            dosis, // 12
+            dosis, // 13
+            dosis, // 14
+            () => Eukrasia, // 15
+            eukrasianDosis, // 16
+            dosis, // 17
+            dosis, // 18
+            dosis // 19
+        ];
     }
 
     internal class SGEToxikonOpener : SGEOpenerBase

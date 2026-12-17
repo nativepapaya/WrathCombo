@@ -365,6 +365,8 @@ internal partial class GNB : Tank
     #endregion
 
     #region Openers
+    private static readonly GNBSyncedOpener Lvl70 = new(70);
+    private static readonly GNBSyncedOpener Lvl80 = new(80);
     public static Lv90FastNormalNM GNBLv90FastNormalNM = new();
     public static Lv100FastNormalNM GNBLv100FastNormalNM = new();
     public static Lv90SlowNormalNM GNBLv90SlowNormalNM = new();
@@ -374,7 +376,20 @@ internal partial class GNB : Tank
     public static Lv90SlowEarlyNM GNBLv90SlowEarlyNM = new();
     public static Lv100SlowEarlyNM GNBLv100SlowEarlyNM = new();
 
-    public static WrathOpener Opener() => (!IsEnabled(Preset.GNB_ST_Opener) || !ActionLearned(DoubleDown)) ? WrathOpener.Dummy : GetOpener(GNB_Opener_NM == 0);
+    public static WrathOpener Opener()
+    {
+        if (!IsEnabled(Preset.GNB_ST_Opener))
+            return WrathOpener.Dummy;
+
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        return ActionLearned(DoubleDown) ? GetOpener(GNB_Opener_NM == 0) : WrathOpener.Dummy;
+    }
+
     private static WrathOpener GetOpener(bool isNormal)
         => Fast
             ? isNormal
@@ -386,15 +401,11 @@ internal partial class GNB : Tank
                 : (ActionLearned(ReignOfBeasts) ? GNBLv100SlowEarlyNM : GNBLv90SlowEarlyNM)
             : WrathOpener.Dummy;
 
-    #region Lv90
-    internal abstract class GNBOpenerLv90Base : WrathOpener
+    internal abstract class GNBOpenerBase : WrathOpener
     {
-        public override int MinOpenerLevel => 90;
-        public override int MaxOpenerLevel => 99;
         public override Preset Preset => Preset.GNB_ST_Opener;
         internal override UserData ContentCheckConfig => GNB_ST_Balance_Content;
         internal override bool IncludePot => GNB_Opener_Potion;
-        public override bool HasCooldowns() => IsOffCooldown(NoMercy) && IsOffCooldown(GnashingFang) && IsOffCooldown(BowShock) && IsOffCooldown(Bloodfest) && IsOffCooldown(DoubleDown) && Ammo == 0;
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
             ([2], () => !GNB_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (InMeleeRange() ? 0 : 0.7f)))
@@ -404,6 +415,86 @@ internal partial class GNB : Tank
             ([1], () => CountdownActive || InCombat() || !GNB_Opener_PrepullBlock),
             ([2], () => InMeleeRange())
         ];
+    }
+
+    private sealed class GNBSyncedOpener : GNBOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        private readonly List<int> earlyMercy;
+        private readonly List<int> normalMercy;
+
+        public override List<int> VeryDelayedWeaveSteps
+        {
+            get => Fast ? (GNB_Opener_NM == 0 ? normalMercy : earlyMercy) : base.VeryDelayedWeaveSteps;
+            set => base.VeryDelayedWeaveSteps = value;
+        }
+
+        public GNBSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            OpenerActions = [() => All.Cease, () => LightningShot];
+            if (level == 80)
+                OpenerActions.Add(() => Bloodfest); // +2, temporarily raises the cap to four
+
+            OpenerActions.Add(() => KeenEdge);
+            OpenerActions.Add(() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)));
+            OpenerActions.Add(() => BrutalShell);
+
+            // Early No Mercy buffs Solid Barrel; normally weave just before Gnashing Fang.
+            earlyMercy = [OpenerActions.Count + 1];
+            normalMercy = [OpenerActions.Count + 2];
+            OpenerActions.Add(() => GNB_Opener_NM == 0 ? SolidBarrel : NoMercy);
+            OpenerActions.Add(() => PreviousOpenerAction == NoMercy ? SolidBarrel : NoMercy);
+
+            OpenerActions.Add(() => GnashingFang);
+            OpenerActions.Add(() => JugularRip);
+            OpenerActions.Add(level == 70 ? () => DangerZone : () => BlastingZone);
+            OpenerActions.Add(() => SonicBreak);
+            OpenerActions.Add(() => BowShock);
+            OpenerActions.Add(() => SavageClaw);
+            OpenerActions.Add(() => AbdomenTear);
+            OpenerActions.Add(() => WickedTalon);
+            OpenerActions.Add(() => EyeGouge);
+
+            // Without Bloodfest a second combo must fund the second Fang charge.
+            if (level == 70)
+            {
+                OpenerActions.Add(() => KeenEdge);
+                OpenerActions.Add(() => BrutalShell);
+                OpenerActions.Add(() => SolidBarrel);
+            }
+
+            OpenerActions.Add(() => GnashingFang);
+            OpenerActions.Add(() => JugularRip);
+            OpenerActions.Add(() => SavageClaw);
+            OpenerActions.Add(() => AbdomenTear);
+            OpenerActions.Add(() => WickedTalon);
+            OpenerActions.Add(() => EyeGouge);
+
+            if (level == 80)
+                OpenerActions.Add(() => BurstStrike);
+        }
+
+        public override bool HasCooldowns() =>
+            Ammo == 0 &&
+            ActionLearned(Continuation) &&
+            IsOffCooldown(NoMercy) &&
+            GetRemainingCharges(GnashingFang) == 2 &&
+            IsOffCooldown(BowShock) &&
+            (MinOpenerLevel == 70
+                ? IsOffCooldown(DangerZone)
+                : IsOffCooldown(BlastingZone) && IsOffCooldown(Bloodfest));
+    }
+
+    #region Lv90
+    internal abstract class GNBOpenerLv90Base : GNBOpenerBase
+    {
+        public override int MinOpenerLevel => 90;
+        public override int MaxOpenerLevel => 99;
+        public override bool HasCooldowns() => IsOffCooldown(NoMercy) && IsOffCooldown(GnashingFang) && IsOffCooldown(BowShock) && IsOffCooldown(Bloodfest) && IsOffCooldown(DoubleDown) && Ammo == 0;
     }
     internal class Lv90FastNormalNM : GNBOpenerLv90Base
     {

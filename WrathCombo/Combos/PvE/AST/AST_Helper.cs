@@ -485,12 +485,24 @@ internal partial class AST
     #region Opener
     public static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (Opener1.LevelChecked)
             return Opener1;
 
         return WrathOpener.Dummy;
     }
     
+    private static readonly ASTSyncedOpener Lvl70 = new(70, () => Malefic3, () => Combust2);
+    private static readonly ASTSyncedOpener Lvl80 = new(80, () => Malefic4, () => Combust3);
+    private static readonly ASTSyncedOpener Lvl90 = new(90, () => FallMalefic, () => Combust3);
     public static ASTOpenerMaxLevel1 Opener1 = new();
 
     internal abstract class ASTOpenerBase : WrathOpener
@@ -537,6 +549,57 @@ internal partial class AST
 
             return true;
         }
+    }
+
+    private sealed class ASTSyncedOpener : ASTOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public ASTSyncedOpener(int level, Func<uint> malefic, Func<uint> combust)
+        {
+            MinOpenerLevel = level;
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => EarthlyStar, // 2
+                malefic, // 3
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 4
+                combust, // 5
+                () => Lightspeed, // 6
+                malefic, // 7
+                malefic, // 8
+                () => Divination, // 9
+                () => OriginalHook(Play1), // 10
+                malefic, // 11
+                () => LordOfCrowns, // 12
+                () => OriginalHook(AstralDraw), // 13
+                malefic, // 14
+                () => OriginalHook(Play1), // 15
+                () => LordOfCrowns, // 16
+                malefic, // 17
+                malefic, // 18
+                malefic, // 19
+                malefic, // 20
+                malefic, // 21
+                combust, // 22
+                malefic // 23
+            ];
+
+            // Auto-draw can leave either hand active and the next draw on cooldown.
+            SkipSteps.Add(([2], () => !IsOffCooldown(EarthlyStar)));
+            SkipSteps.Add(([10, 15], () => HasNoDPSCard));
+            SkipSteps.Add(([12, 16], () => !HasLord));
+            SkipSteps.Add(([13], () => !ActionReady(OriginalHook(AstralDraw))));
+        }
+
+        public override bool HasCooldowns() =>
+            ActionReady(Lightspeed) &&
+            ActionReady(Divination) &&
+            (HasDPSCard || ActionReady(OriginalHook(AstralDraw))) &&
+            (AST_ST_DPS_Opener_SkipStar == 1 || IsOffCooldown(EarthlyStar) ||
+             LocalPlayer.HasStatus(Buffs.EarthlyDominance) || LocalPlayer.HasStatus(Buffs.GiantDominance));
     }
 
     internal class ASTOpenerMaxLevel1 : ASTOpenerBase

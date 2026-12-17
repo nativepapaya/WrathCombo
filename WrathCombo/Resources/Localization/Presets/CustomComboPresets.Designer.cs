@@ -1645,7 +1645,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener from level 92 onwards..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string AST_ST_DPS_Opener_Desc {
             get {
@@ -1654,7 +1654,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 92).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/92+).
         /// </summary>
         internal static string AST_ST_DPS_Opener_Name {
             get {
@@ -2857,7 +2857,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string BLM_ST_Opener_Desc {
             get {
@@ -2866,7 +2866,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string BLM_ST_Opener_Name {
             get {
@@ -5915,7 +5915,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string BRD_ST_Adv_Balance_Standard_Desc {
             get {
@@ -5924,7 +5924,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string BRD_ST_Adv_Balance_Standard_Name {
             get {
@@ -7577,7 +7577,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
         ///Requirements:
         ///- Standard Step ready
         ///- Technical Step ready
@@ -7592,7 +7592,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string DNC_ST_BalanceOpener_Name {
             get {
@@ -8621,8 +8621,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
-        ///Early Buff prepull:
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///Early Buff prepull at level 100:
         ///- Lance Charge at -2
         ///- Battle Litany at -2
         ///Without a countdown, prepull steps have no delay.
@@ -8635,7 +8635,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string DRG_ST_Opener_Name {
             get {
@@ -10223,8 +10223,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
-        ///Requirements:
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///Level 100 requirements:
         ///- Over 7,000 mana
         ///- 2 Shadowbringer charges ready
         ///- Living Shadow off cooldown
@@ -10240,7 +10240,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string DRK_ST_BalanceOpener_Name {
             get {
@@ -12717,7 +12717,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Add openers into the rotation based on Skill Speed and current Level, starting at Lv90..
+        ///   Looks up a localized string similar to Uses a level 70 or 80 opener. At level 90 and above, the opener also depends on Skill Speed..
         /// </summary>
         internal static string GNB_ST_Opener_Desc {
             get {
@@ -13567,7 +13567,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at lvl 90/100.
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
         ///Prepull:
         ///- Reassemble at -5
         ///- Potion at -2
@@ -13581,7 +13581,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 90/100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string MCH_ST_Adv_Opener_Name {
             get {
@@ -14765,7 +14765,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the selected Balance opener at lvl 90/100.
+        ///   Looks up a localized string similar to Uses the level 70 or 80 opener, or the selected opener at level 90/100.
         ///Prepull:
         ///- Meditation at -8
         ///- Form Shift at -5
@@ -15606,8 +15606,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
-        ///Requirements:
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///Level 100 requirements:
         ///- 2 mudra charges ready
         ///- Dokumori off cooldown.
         ///- Kunai&apos;s Bane off cooldown.
@@ -15624,7 +15624,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string NIN_ST_AdvancedMode_BalanceOpener_Name {
             get {
@@ -16900,7 +16900,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 90/100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string PCT_ST_Advanced_Openers_Desc {
             get {
@@ -16909,7 +16909,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 90/100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string PCT_ST_Advanced_Openers_Name {
             get {
@@ -21296,7 +21296,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string PLD_ST_AdvancedMode_BalanceOpener_Desc {
             get {
@@ -21305,7 +21305,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string PLD_ST_AdvancedMode_BalanceOpener_Name {
             get {
@@ -22369,8 +22369,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
-        ///Ensure your opener timeout setting is higher than your Veraero III cast time!!!
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///Set the opener timeout longer than the first spell’s cast time.
         ///**Standard Opener must move into melee range to use Corps/Engagement**.
         /// </summary>
         internal static string RDM_Balance_Opener_Desc {
@@ -22380,7 +22380,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string RDM_Balance_Opener_Name {
             get {
@@ -24433,7 +24433,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 90/100.
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
         ///Standard opener prepull:
         ///- Harpe at -1 (skipped in melee)
         ///Without a countdown, prepull steps have no delay.
@@ -24446,7 +24446,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 90/100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string RPR_ST_Opener_Name {
             get {
@@ -27276,7 +27276,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string SCH_ST_ADV_DPS_Balance_Opener_Desc {
             get {
@@ -27285,7 +27285,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string SCH_ST_ADV_DPS_Balance_Opener_Name {
             get {
@@ -28886,8 +28886,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 92.
-        ///Prepull:
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///Prepull at level 92 and above:
         ///- Eukrasia at -5 (skipped if already up)
         ///- Potion at -2
         ///- Toxikon or Pneuma at -1 (selected opener)
@@ -28901,7 +28901,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 92).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/92+).
         /// </summary>
         internal static string SGE_ST_Adv_DPS_Opener_Name {
             get {
@@ -30177,7 +30177,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string SMN_ST_Advanced_Combo_Balance_Opener_Desc {
             get {
@@ -30186,7 +30186,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string SMN_ST_Advanced_Combo_Balance_Opener_Name {
             get {
@@ -31740,8 +31740,8 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100.
-        /// First Vicewinder is ALWAYS FLANK FIRST..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
+        ///At level 100, the first Vicewinder combo always starts on the flank..
         /// </summary>
         internal static string VPR_ST_Opener_Desc {
             get {
@@ -31750,7 +31750,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string VPR_ST_Opener_Name {
             get {
@@ -33488,7 +33488,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener at level 100..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string WAR_ST_BalanceOpener_Desc {
             get {
@@ -33497,7 +33497,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 100).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/100).
         /// </summary>
         internal static string WAR_ST_BalanceOpener_Name {
             get {
@@ -34983,7 +34983,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Adds the Balance opener from level 92 onwards..
+        ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync..
         /// </summary>
         internal static string WHM_ST_MainCombo_Opener_Desc {
             get {
@@ -34992,7 +34992,7 @@ namespace WrathCombo.Resources.Localization.Presets {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Balance Opener (Level 92).
+        ///   Looks up a localized string similar to Balance Opener (Level 70/80/90/92+).
         /// </summary>
         internal static string WHM_ST_MainCombo_Opener_Name {
             get {

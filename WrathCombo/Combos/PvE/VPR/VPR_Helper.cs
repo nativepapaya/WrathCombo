@@ -586,12 +586,24 @@ internal partial class VPR
             ClientState.TerritoryType == ContentCheck.UltimateTerritoryIDs.DMU)
             return DMUOpener;
 
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (StandardOpener.LevelChecked)
             return StandardOpener;
 
         return WrathOpener.Dummy;
     }
 
+    private static readonly VPRSyncedOpener Lvl70 = new(70);
+    private static readonly VPRSyncedOpener Lvl80 = new(80);
+    private static readonly VPRSyncedOpener Lvl90 = new(90);
     internal static VPRStandardOpener StandardOpener = new();
     internal static VPRDMUOpener DMUOpener = new();
     internal static VPRFRUOpener FRUOpener = new();
@@ -615,7 +627,9 @@ internal partial class VPR
             LocalPlayer.HasStatus(Buffs.Reawakened) || JustUsed(Reawaken);
 
         private protected static bool OpenerTwinBiteMissed() =>
-            OpenerReawakenAlreadyUsed() ||
+            OpenerReawakenAlreadyUsed() || OpenerTwinBiteUnavailable();
+
+        private protected static bool OpenerTwinBiteUnavailable() =>
             !LocalPlayer.HasStatus(Buffs.HuntersVenom) &&
             !LocalPlayer.HasStatus(Buffs.SwiftskinsVenom) &&
             !JustUsed(HuntersCoil) &&
@@ -642,6 +656,118 @@ internal partial class VPR
         [
             ([1], () => CountdownActive || InCombat() || !VPR_Opener_PrepullBlock)
         ];
+    }
+
+    private sealed class VPRSyncedOpener : VPROpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            IsOriginal(ReavingFangs) &&
+            !InTwinbladeCombo &&
+            GetRemainingCharges(Vicewinder) is 2 &&
+            (MinOpenerLevel != 90 || IsOffCooldown(SerpentsIre));
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease,
+            () => ReavingFangs
+        ];
+
+        public VPRSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            if (level == 90)
+                OpenerActions.Add(() => SerpentsIre);
+
+            OpenerActions.Add(() => SwiftskinsSting);
+            AddVicewinderCombo(first: true);
+
+            if (level == 90)
+            {
+                // Serpent's Ire grants a free Reawaken with four tributes at 90.
+                OpenerActions.AddRange(
+                [
+                    () => Reawaken, // 13
+                    () => FirstGeneration,
+                    () => SecondGeneration,
+                    () => ThirdGeneration,
+                    () => FourthGeneration
+                ]);
+                AddVicewinderCombo(first: false);
+                OpenerActions.AddRange(
+                [
+                    () => HindstingStrike, // 25
+                    () => DeathRattle,
+                    () => UncoiledFury,
+                    () => UncoiledFury,
+                    () => UncoiledFury,
+                    () => SteelFangs
+                ]);
+                SkipSteps.Add(([25], () => ComboAction is not SwiftskinsSting));
+                SkipSteps.Add(([26], () => !IsDeathRattleWeave && !JustUsed(HindstingStrike)));
+                SkipSteps.Add(([27, 28, 29], () => VPR_Opener_ExcludeUF || !HasRattlingCoilStacks));
+                return;
+            }
+
+            OpenerActions.AddRange(
+            [
+                () => HindstingStrike,
+                () => DeathRattle,
+                () => SteelFangs,
+                () => HuntersSting
+            ]);
+
+            if (level == 80)
+                AddVicewinderCombo(first: false);
+
+            OpenerActions.AddRange(
+            [
+                () => FlanksbaneFang,
+                () => DeathRattle,
+                () => ReavingFangs
+            ]);
+
+            if (level == 70)
+            {
+                OpenerActions.AddRange(
+                [
+                    () => SwiftskinsSting,
+                    () => HindsbaneFang,
+                    () => DeathRattle
+                ]);
+                AddVicewinderCombo(first: false);
+            }
+        }
+
+        private void AddVicewinderCombo(bool first)
+        {
+            OpenerActions.Add(() => Vicewinder);
+            if (first)
+            {
+                OpenerActions.Add(() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)));
+                DelayedWeaveSteps.Add(OpenerActions.Count);
+            }
+
+            OpenerActions.Add(() => HuntersCoil);
+            if (MinOpenerLevel == 70)
+            {
+                OpenerActions.Add(() => SwiftskinsCoil);
+                return;
+            }
+
+            int hunter = OpenerActions.Count;
+            OpenerActions.AddRange(
+            [
+                () => TwinfangBite,
+                () => TwinbloodBite,
+                () => SwiftskinsCoil,
+                () => TwinbloodBite,
+                () => TwinfangBite
+            ]);
+            SkipSteps.Add(([hunter + 1, hunter + 2, hunter + 4, hunter + 5], OpenerTwinBiteUnavailable));
+        }
     }
 
     internal class VPRStandardOpener : VPROpenerBase

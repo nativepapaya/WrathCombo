@@ -548,6 +548,12 @@ internal partial class MNK
             ClientState.TerritoryType == ContentCheck.UltimateTerritoryIDs.DMU)
             return DMUOpener;
 
+        if (Lvl70LLOpener.LevelChecked)
+            return MNK_SelectedOpener == 1 ? Lvl70SLOpener : Lvl70LLOpener;
+
+        if (Lvl80LLOpener.LevelChecked)
+            return MNK_SelectedOpener == 1 ? Lvl80SLOpener : Lvl80LLOpener;
+
         if (MNK_SelectedOpener == 0)
         {
             if (Lvl100LLOpener.LevelChecked)
@@ -569,6 +575,10 @@ internal partial class MNK
         return WrathOpener.Dummy;
     }
 
+    private static readonly MNKSyncedOpener Lvl70LLOpener = new(70, false);
+    private static readonly MNKSyncedOpener Lvl70SLOpener = new(70, true);
+    private static readonly MNKSyncedOpener Lvl80LLOpener = new(80, false);
+    private static readonly MNKSyncedOpener Lvl80SLOpener = new(80, true);
     internal static MNKLvl90LLOpener Lvl90LLOpener = new();
     internal static MNKLvl100LLOpener Lvl100LLOpener = new();
     internal static MNKLvl90SLOpener Lvl90SLOpener = new();
@@ -599,11 +609,62 @@ internal partial class MNK
             GetRemainingCharges(PerfectBalance) is 2 &&
             IsOffCooldown(Brotherhood) &&
             IsOffCooldown(RiddleOfFire) &&
-            IsOffCooldown(RiddleOfWind) &&
+            (MinOpenerLevel < 72 || IsOffCooldown(RiddleOfWind)) &&
             NadiFlag is None &&
             OpoOpoStacks is 0 &&
             RaptorStacks is 0 &&
             CoeurlStacks is 0;
+    }
+
+    private sealed class MNKSyncedOpener : MNKOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            ActionLearned(Brotherhood) &&
+            ActionLearned(MasterfulBlitz) &&
+            IsOriginal(MasterfulBlitz) &&
+            !HasStatusEffect(Buffs.PerfectBalance);
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public MNKSyncedOpener(int level, bool solarFirst)
+        {
+            MinOpenerLevel = level;
+            PrepullDelays.Add(([4], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining)));
+            SkipSteps.Add(([12], () => Chakra < 5));
+
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => ForbiddenMeditation, // 2
+                () => FormShift, // 3
+                () => DragonKick, // 4
+                () => PerfectBalance, // 5
+                () => solarFirst ? TwinSnakes : Bootshine, // 6
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 7
+                () => solarFirst ? Demolish : DragonKick, // 8
+                () => Brotherhood, // 9
+                () => RiddleOfFire, // 10
+                () => Bootshine, // 11
+                () => TheForbiddenChakra // 12
+            ];
+
+            if (level == 80)
+                OpenerActions.Add(() => RiddleOfWind);
+
+            // Three distinct forms give Flint Strike until 86. The second Blitz is always Lunar.
+            OpenerActions.Add(() => solarFirst ? FlintStrike : ElixirField);
+            OpenerActions.Add(() => DragonKick);
+            OpenerActions.Add(() => PerfectBalance);
+            OpenerActions.Add(() => Bootshine);
+            OpenerActions.Add(() => DragonKick);
+            OpenerActions.Add(() => Bootshine);
+            OpenerActions.Add(() => ElixirField);
+            OpenerActions.Add(() => DragonKick);
+        }
     }
 
     internal class MNKLvl90LLOpener : MNKOpenerBase

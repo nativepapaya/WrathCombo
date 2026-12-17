@@ -682,6 +682,12 @@ internal partial class RPR
             ClientState.TerritoryType == ContentCheck.UltimateTerritoryIDs.DMU)
             return DMUOpener;
 
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
         if (StandardOpenerLvl100.LevelChecked)
             return StandardOpenerLvl100;
 
@@ -691,6 +697,8 @@ internal partial class RPR
         return WrathOpener.Dummy;
     }
 
+    private static readonly RPRSyncedOpener Lvl70 = new(70);
+    private static readonly RPRSyncedOpener Lvl80 = new(80);
     internal static RPRStandardOpenerLvl100 StandardOpenerLvl100 = new();
     internal static RPRDMUOpenerLvl100 DMUOpener = new();
     internal static RPRStandardOpenerLvl90 StandardOpenerLvl90 = new();
@@ -730,6 +738,71 @@ internal partial class RPR
 
         internal static uint GallowsOrGibbet =>
             HasStatusEffect(Buffs.EnhancedGibbet) ? Gibbet : Gallows;
+    }
+
+    private sealed class RPRSyncedOpener : RPROpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            Soul is 0 && !HasStatusEffect(Buffs.SoulReaver) &&
+            GetRemainingCharges(SoulSlice) == (MinOpenerLevel == 70 ? 1 : 2) &&
+            IsOffCooldown(BloodStalk) &&
+            (MinOpenerLevel == 70 ||
+             Shroud is 0 && Lemure is 0 && IsOffCooldown(ArcaneCircle) && IsOffCooldown(Gluttony));
+
+        private static uint NextPositional() =>
+            HasStatusEffect(Buffs.EnhancedGibbet) ? Gibbet :
+            HasStatusEffect(Buffs.EnhancedGallows) ? Gallows :
+            RPR_Positional == 1 ? Gibbet : Gallows;
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public RPRSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            PrepullDelays.Add(([2], () => !RPR_Opener_PrepullBlock ? 0 :
+                Math.Max(0, CountdownRemaining - (InMeleeRange() ? 0 : 1.7f))));
+            PrepullDelays.Add(([3], () => !RPR_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining)));
+            SkipSteps.Add(([2], () => InMeleeRange()));
+            DelayedWeaveSteps.Add(4);
+
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => Harpe, // 2
+                () => ShadowOfDeath, // 3
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 4
+                () => SoulSlice // 5
+            ];
+
+            if (level == 70)
+            {
+                // One Soul Slice. Five combo hits fund the next spend even on a melee pull.
+                OpenerActions.Add(() => BloodStalk); // 6
+                OpenerActions.Add(NextPositional);
+                OpenerActions.Add(() => Slice);
+                OpenerActions.Add(() => WaxingSlice);
+                OpenerActions.Add(() => InfernalSlice);
+                OpenerActions.Add(() => Slice);
+                OpenerActions.Add(() => WaxingSlice);
+                AllowUpgradeSteps = [6, 13];
+            }
+            else
+            {
+                // Gluttony gives two Soul Reavers. The third positional only reaches 30 Shroud.
+                OpenerActions.Add(() => ArcaneCircle);
+                OpenerActions.Add(() => Gluttony);
+                OpenerActions.Add(NextPositional);
+                OpenerActions.Add(NextPositional);
+                OpenerActions.Add(() => SoulSlice);
+                AllowUpgradeSteps = [11];
+            }
+
+            OpenerActions.Add(() => BloodStalk);
+            OpenerActions.Add(NextPositional);
+        }
     }
 
     internal class RPRStandardOpenerLvl100 : RPROpenerBase

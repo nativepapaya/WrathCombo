@@ -406,6 +406,15 @@ internal partial class DRG
             ClientState.TerritoryType == ContentCheck.UltimateTerritoryIDs.DMU)
             return DMUOpener;
 
+        if (Lvl70.LevelChecked)
+            return DRG_SelectedOpener == 1 ? Lvl70Talon : Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return DRG_SelectedOpener == 1 ? Lvl80Talon : Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return DRG_SelectedOpener == 1 ? Lvl90Talon : Lvl90;
+
         if (StandardOpener.LevelChecked &&
             DRG_SelectedOpener == 0)
             return StandardOpener;
@@ -417,6 +426,12 @@ internal partial class DRG
         return WrathOpener.Dummy;
     }
 
+    private static readonly DRGSyncedOpener Lvl70 = new(70);
+    private static readonly DRGSyncedOpener Lvl70Talon = new(70, true);
+    private static readonly DRGSyncedOpener Lvl80 = new(80);
+    private static readonly DRGSyncedOpener Lvl80Talon = new(80, true);
+    private static readonly DRGSyncedOpener Lvl90 = new(90);
+    private static readonly DRGSyncedOpener Lvl90Talon = new(90, true);
     internal static DRGStandardOpener StandardOpener = new();
     internal static DRGPiercingTalonOpener PiercingTalonOpener = new();
     internal static DRGFRUOpener FRUOpener = new();
@@ -435,7 +450,7 @@ internal partial class DRG
         internal override bool IncludePot => DRG_Opener_Potion;
 
         public override bool HasCooldowns() =>
-            GetRemainingCharges(LifeSurge) is 2 &&
+            GetRemainingCharges(LifeSurge) == (MinOpenerLevel >= 88 ? 2 : 1) &&
             IsOffCooldown(BattleLitany) &&
             IsOffCooldown(DragonfireDive) &&
             IsOffCooldown(LanceCharge);
@@ -444,6 +459,72 @@ internal partial class DRG
         [
             ([1], () => CountdownActive || InCombat() || !DRG_Opener_PrepullBlock)
         ];
+    }
+
+    private sealed class DRGSyncedOpener : DRGOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            ActionLearned(Nastrond) &&
+            IsOffCooldown(Geirskogul) &&
+            IsOffCooldown(MinOpenerLevel == 70 ? Jump : HighJump) &&
+            (MinOpenerLevel == 70 || IsOffCooldown(Stardiver));
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public DRGSyncedOpener(int level, bool piercingTalon = false)
+        {
+            MinOpenerLevel = level;
+            PrepullDelays.Add(([2], () => !DRG_Opener_PrepullBlock ? 0 :
+                Math.Max(0, CountdownRemaining - (piercingTalon ? 0.85f : 0))));
+
+            // With Talon, move Litany before the DoT to keep it aligned with the party.
+            OpenerActions = [() => All.Cease];
+            if (piercingTalon)
+                OpenerActions.Add(() => PiercingTalon);
+
+            OpenerActions.Add(() => TrueThrust);
+            if (piercingTalon)
+                OpenerActions.Add(() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)));
+
+            OpenerActions.Add(() => Disembowel);
+            OpenerActions.Add(() => LanceCharge);
+            OpenerActions.Add(() => piercingTalon ? BattleLitany : Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)));
+            OpenerActions.Add(() => level == 90 ? ChaoticSpring : ChaosThrust);
+            if (!piercingTalon)
+                OpenerActions.Add(() => BattleLitany);
+
+            OpenerActions.Add(() => Geirskogul);
+            if (piercingTalon && level == 90)
+                DelayedWeaveSteps.Add(OpenerActions.Count);
+
+            OpenerActions.Add(() => WheelingThrust);
+            OpenerActions.Add(() => level == 70 ? Jump : HighJump);
+            if (level == 90)
+                OpenerActions.Add(() => LifeSurge);
+
+            OpenerActions.Add(() => Drakesbane);
+            OpenerActions.Add(() => DragonfireDive);
+            OpenerActions.Add(() => Nastrond);
+            OpenerActions.Add(() => level == 70 ? TrueThrust : RaidenThrust);
+            if (level >= 80)
+                OpenerActions.Add(() => Stardiver);
+
+            OpenerActions.Add(() => VorpalThrust);
+            OpenerActions.Add(() => MirageDive);
+            OpenerActions.Add(() => LifeSurge);
+            OpenerActions.Add(() => level == 90 ? HeavensThrust : FullThrust);
+            OpenerActions.Add(() => FangAndClaw);
+            OpenerActions.Add(() => Drakesbane);
+            if (level == 90)
+            {
+                OpenerActions.Add(() => RaidenThrust);
+                OpenerActions.Add(() => WyrmwindThrust);
+            }
+        }
     }
 
     internal class DRGStandardOpener : DRGOpenerBase

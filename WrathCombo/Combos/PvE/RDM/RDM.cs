@@ -219,12 +219,15 @@ internal partial class RDM : Caster
 
             #region Opener
 
-            if (!InCombat() && RDM_Opener_Selection == 2 && HasAccelerate && Opener().OpenerStep == 3)
-                StatusManager.ExecuteStatusOff(Buffs.Acceleration);
+            if (IsEnabled(Preset.RDM_Balance_Opener))
+            {
+                var opener = Opener();
+                if (opener is FirstGCD { OpenerStep: 3 } && !InCombat() && HasAccelerate)
+                    StatusManager.ExecuteStatusOff(Buffs.Acceleration);
 
-            if (IsEnabled(Preset.RDM_Balance_Opener) &&
-                Opener().FullOpener(ref actionID))
-                return actionID;
+                if (opener.FullOpener(ref actionID))
+                    return actionID;
+            }
             
             #endregion
 

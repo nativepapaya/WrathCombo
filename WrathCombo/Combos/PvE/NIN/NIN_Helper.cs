@@ -826,6 +826,9 @@ internal partial class NIN
 
     #region Opener
 
+    private static readonly NINSyncedOpener Lvl70 = new(70);
+    private static readonly NINSyncedOpener Lvl80 = new(80);
+    private static readonly NINSyncedOpener Lvl90 = new(90);
     internal static NINOpenerMaxLevel4thGCDKunai Opener1 = new();
     internal static NINOpenerMaxLevel3rdGCDDokumori Opener2 = new();
     internal static NINOpenerMaxLevel3rdGCDKunai Opener3 = new();
@@ -833,6 +836,15 @@ internal partial class NIN
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (IsEnabled(Preset.NIN_ST_AdvancedMode))
         {
             int selection = NIN_Adv_Opener_Selection;
@@ -887,6 +899,154 @@ internal partial class NIN
         ];
 
         public override Preset Preset => Preset.NIN_ST_AdvancedMode_BalanceOpener;
+    }
+
+    private sealed class NINSyncedOpener : NINOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            (CurrentNinjutsu == Ninjutsu && MudraCharges == 2 ||
+             CurrentNinjutsu == (MinOpenerLevel == 70 ? Raiton : Suiton) && MudraCharges >= 1) &&
+            ActionLearned(TenChiJin) &&
+            IsOffCooldown(TenChiJin) &&
+            IsOffCooldown(Dokumori) &&
+            IsOffCooldown(TrickAttack) &&
+            IsOffCooldown(DreamWithinADream) &&
+            IsOffCooldown(Kassatsu) &&
+            (MinOpenerLevel == 70 || IsOffCooldown(Bunshin) && IsOffCooldown(Meisui)) &&
+            (MinOpenerLevel != 90 || IsOffCooldown(PhantomKamaitachi));
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public NINSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            if (level == 70)
+            {
+                // TCJ supplies Shadow Walker for Trick Attack, so prep Raiton instead of Suiton.
+                SkipSteps =
+                [
+                    ([1], () => CountdownActive || InCombat() || !NIN_Opener_PrepullBlock),
+                    ([2, 3], () => CurrentNinjutsu == Raiton)
+                ];
+                PrepullDelays =
+                [
+                    ([2], () => !NIN_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (CurrentNinjutsu == Raiton ? 0.9f : 6.5f))),
+                    ([3], () => !NIN_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 6f)),
+                    ([4], () => !NIN_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 0.9f))
+                ];
+                OpenerActions =
+                [
+                    () => All.Cease, // 1
+                    () => Ten,
+                    () => ChiCombo,
+                    () => Raiton, // 4
+                    () => SpinningEdge,
+                    () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)),
+                    () => GustSlash,
+                    () => Dokumori,
+                    () => TenChiJin,
+                    () => TCJFumaShurikenTen,
+                    () => TCJRaiton,
+                    () => TCJSuiton,
+                    () => TrickAttack,
+                    () => ArmorCrush,
+                    () => DreamWithinADream,
+                    () => Kassatsu,
+                    () => TenCombo,
+                    () => ChiCombo,
+                    () => Raiton,
+                    () => Bhavacakra,
+                    () => Ten,
+                    () => ChiCombo,
+                    () => Raiton,
+                    // Allow the opening mudra to recharge even without a countdown.
+                    () => SpinningEdge,
+                    () => GustSlash,
+                    () => Ten,
+                    () => ChiCombo,
+                    () => Raiton,
+                    () => AeolianEdge
+                ];
+                return;
+            }
+
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => Ten,
+                () => ChiCombo,
+                () => JinCombo,
+                () => Suiton, // 5
+                () => Kassatsu,
+                () => SpinningEdge,
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)),
+                () => GustSlash,
+                () => Dokumori,
+                () => Bunshin
+            ];
+
+            if (level == 90)
+            {
+                OpenerActions.Add(() => PhantomKamaitachi);
+                SkipSteps.Add(([12], () => !LocalPlayer.HasStatus(Buffs.PhantomReady) && !JustUsed(Bunshin)));
+            }
+
+            OpenerActions.Add(() => ArmorCrush);
+            if (level == 80)
+                OpenerActions.Add(() => SpinningEdge);
+
+            OpenerActions.AddRange(
+            [
+                () => TrickAttack, // 14
+                () => DreamWithinADream,
+                () => ChiCombo,
+                () => JinCombo,
+                () => HyoshoRanryu,
+                () => Ten,
+                () => ChiCombo,
+                () => Raiton,
+                () => TenChiJin,
+                () => TCJFumaShurikenTen,
+                () => TCJRaiton,
+                () => TCJSuiton,
+                () => Meisui // 26
+            ]);
+
+            if (level == 80)
+            {
+                OpenerActions.AddRange(
+                [
+                    () => Ten,
+                    () => ChiCombo,
+                    () => Raiton,
+                    () => Bhavacakra,
+                    () => GustSlash,
+                    () => AeolianEdge,
+                    () => SpinningEdge,
+                    () => GustSlash
+                ]);
+                return;
+            }
+
+            OpenerActions.AddRange(
+            [
+                () => FleetingRaiju, // 27
+                () => Bhavacakra,
+                () => FleetingRaiju,
+                () => Bhavacakra, // 30
+                () => Ten,
+                () => ChiCombo,
+                () => Raiton,
+                () => FleetingRaiju, // 34
+                () => SpinningEdge
+            ]);
+            SkipSteps.Add(([27, 29, 34], () => !LocalPlayer.HasStatus(Buffs.RaijuReady) && !JustUsed(Raiton, 1) && !JustUsed(TCJRaiton, 1)));
+            // Bunshin's second Raiju hit supplies the last 5 Ninki.
+            SkipSteps.Add(([30], () => gauge.Ninki < 50 && !JustUsed(FleetingRaiju, 1)));
+        }
     }
 
     internal class NINOpenerMaxLevel4thGCDKunai : NINOpenerBase

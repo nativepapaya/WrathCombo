@@ -99,13 +99,15 @@ internal partial class BRD : PhysicalRanged
             if (IsEnabled(Preset.BRD_ST_Adv_Balance_Standard) && HasBattleTarget() &&
                 Opener().FullOpener(ref actionID))
             {
-                if (ActionWatching.GetAttackType(Opener().CurrentOpenerAction) != ActionWatching.ActionAttackType.Ability && CanBardWeave)
+                if (LocalPlayer.HasStatus(Buffs.RagingStrikes) && CanBardWeave &&
+                    ActionWatching.GetAttackType(actionID) != ActionWatching.ActionAttackType.Ability)
                 {
-                    if (LocalPlayer.HasStatus(Buffs.RagingStrikes) && (gauge.Repertoire == 3 || gauge.Repertoire == 2 && EmpyrealCD < 2))
+                    if (PitchPerfected())
                         return OriginalHook(PitchPerfect);
 
-                    if (ActionReady(HeartbreakShot) && LocalPlayer.HasStatus(Buffs.RagingStrikes))
-                        return HeartbreakShot;
+                    var bloodletter = OriginalHook(Bloodletter);
+                    if (ActionReady(bloodletter))
+                        return bloodletter;
                 }
 
                 return actionID;

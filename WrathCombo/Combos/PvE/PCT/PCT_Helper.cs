@@ -632,6 +632,10 @@ internal partial class PCT
     #endregion
 
     #region Openers
+    private static readonly PCTSyncedOpener SecondStarryLvl70 = new(70, false);
+    private static readonly PCTSyncedOpener ThirdStarryLvl70 = new(70, true);
+    private static readonly PCTSyncedOpener SecondStarryLvl80 = new(80, false);
+    private static readonly PCTSyncedOpener ThirdStarryLvl80 = new(80, true);
     internal static PCT2ndStarryMaxLvl SecondStarryMaxLvl = new();
     internal static PCT3rdStarryMaxLvl ThirdStarryMaxLvl = new();
     internal static PCT2ndStarryLvl90 SecondStarryLvl90 = new();
@@ -639,6 +643,18 @@ internal partial class PCT
     
     internal static WrathOpener Opener()
     {
+        if (SecondStarryLvl70.LevelChecked && PCT_Opener_Choice == 0)
+            return SecondStarryLvl70;
+
+        if (ThirdStarryLvl70.LevelChecked && PCT_Opener_Choice == 1)
+            return ThirdStarryLvl70;
+
+        if (SecondStarryLvl80.LevelChecked && PCT_Opener_Choice == 0)
+            return SecondStarryLvl80;
+
+        if (ThirdStarryLvl80.LevelChecked && PCT_Opener_Choice == 1)
+            return ThirdStarryLvl80;
+
         if (SecondStarryLvl90.LevelChecked && PCT_Opener_Choice == 0)
             return SecondStarryLvl90;
 
@@ -721,10 +737,10 @@ internal partial class PCT
         }
     }
 
-    internal abstract class PCTLvl90OpenerBase : PCTOpenerBase
+    internal abstract class PCTFireInRedOpenerBase(int level) : PCTOpenerBase
     {
-        public override int MinOpenerLevel => 90;
-        public override int MaxOpenerLevel => 90;
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
@@ -739,7 +755,7 @@ internal partial class PCT
             if (GetRemainingCharges(LivingMuse) < 2)
                 return false;
 
-            if (GetRemainingCharges(SteelMuse) < 2)
+            if (GetRemainingCharges(SteelMuse) < (level == 90 ? 2 : 1))
                 return false;
 
             if (!HasMotifs())
@@ -749,6 +765,53 @@ internal partial class PCT
                 return false;
 
             return true;
+        }
+    }
+
+    private sealed class PCTSyncedOpener : PCTFireInRedOpenerBase
+    {
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            OriginalHook(FireInRed) == FireInRed &&
+            IsOffCooldown(MogoftheAges) &&
+            !gauge.MooglePortraitReady;
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease,
+            () => FireInRed,
+            () => StrikingMuse,
+            () => AeroInGreen
+        ];
+
+        public PCTSyncedOpener(int level, bool thirdStarry) : base(level)
+        {
+            if (thirdStarry)
+                OpenerActions.Add(() => WaterInBlue);
+
+            // Before level 86, one Striking Muse grants three uses of Hammer Stamp.
+            OpenerActions.AddRange([
+                () => StarryMuse,
+                () => HammerStamp,
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Int)),
+                () => PomMuse,
+                () => WingMotif,
+                () => WingedMuse,
+                () => HammerStamp,
+                () => MogoftheAges,
+                () => SubtractivePalette,
+                () => BlizzardinCyanSteps,
+                () => BlizzardinCyanSteps,
+                () => BlizzardinCyanSteps,
+                () => HammerStamp
+            ]);
+
+            // The free subtractive cycle returns to the same Aetherhue it started on.
+            if (!thirdStarry)
+                OpenerActions.Add(() => WaterInBlue);
+
+            if (level == 80)
+                OpenerActions.Add(() => HolyInWhite);
         }
     }
 
@@ -830,7 +893,7 @@ internal partial class PCT
             SkipSteps.Add(([20], () => !HasStatusEffect(Buffs.RainbowBright)));
     }
 
-    internal class PCT2ndStarryLvl90 : PCTLvl90OpenerBase
+    internal class PCT2ndStarryLvl90() : PCTFireInRedOpenerBase(90)
     {
         //2nd GCD Starry Opener
         public override List<Func<uint>> OpenerActions { get; set; } =
@@ -858,7 +921,7 @@ internal partial class PCT
         ];
     }
 
-    internal class PCT3rdStarryLvl90 : PCTLvl90OpenerBase
+    internal class PCT3rdStarryLvl90() : PCTFireInRedOpenerBase(90)
     {
         //3rd GCD Starry Opener
         public override List<Func<uint>> OpenerActions { get; set; } =

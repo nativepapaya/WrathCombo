@@ -710,6 +710,15 @@ internal partial class BLM
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (StandardOpener.LevelChecked &&
             BLM_SelectedOpener == 0)
             return StandardOpener;
@@ -721,6 +730,9 @@ internal partial class BLM
         return WrathOpener.Dummy;
     }
 
+    private static readonly BLMSyncedOpener Lvl70 = new(70);
+    private static readonly BLMSyncedOpener Lvl80 = new(80);
+    private static readonly BLMLvl90Opener Lvl90 = new();
     internal static BLMStandardOpener StandardOpener = new();
     internal static BLMFlareOpener FlareOpener = new();
 
@@ -753,7 +765,100 @@ internal partial class BLM
             GetRemainingCharges(Triplecast) >= 1 &&
             GetRemainingCharges(LeyLines) >= 1 &&
             IsOffCooldown(Role.Swiftcast) &&
-            IsOffCooldown(Amplifier);
+            (MinOpenerLevel < 86 || IsOffCooldown(Amplifier));
+    }
+
+    private sealed class BLMSyncedOpener : BLMOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            !IsInFirePhase && !IsInIcePhase && base.HasCooldowns();
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public BLMSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+
+            // Triplecast covers three Fire IVs; Swiftcast makes the Manafont weave instant.
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => Fire3, // 2
+                () => Fire4, // 3
+                () => Thunder3, // 4
+                () => Triplecast, // 5
+                () => Fire4, // 6
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Int)), // 7
+                () => LeyLines, // 8
+                () => Fire4, // 9
+                () => Fire4, // 10
+                () => Role.Swiftcast, // 11
+                () => level == 70 ? Fire4 : Despair, // 12
+                () => Manafont, // 13
+                () => Fire4, // 14
+                () => Fire4, // 15
+                () => Fire4, // 16
+                () => Fire4, // 17
+                () => Fire4, // 18
+                () => Fire4, // 19
+                () => Fire4, // 20
+                () => Thunder3 // 21
+            ];
+
+            if (level == 80)
+                OpenerActions.Add(() => Despair);
+
+            OpenerActions.Add(() => Blizzard3);
+            OpenerActions.Add(() => Blizzard4);
+            // Natural Polyglot can arrive after the ice phase at high spell speeds.
+            OpenerActions.Add(() => HasPolyglot ? PolyglotSpell : Fire3);
+        }
+    }
+
+    private sealed class BLMLvl90Opener : BLMOpenerBase
+    {
+        public override int MinOpenerLevel => 90;
+        public override int MaxOpenerLevel => 90;
+
+        public override bool HasCooldowns() =>
+            !IsInFirePhase && !IsInIcePhase && base.HasCooldowns();
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            () => Fire3, // 2
+            () => Thunder3, // 3
+            () => Role.Swiftcast, // 4
+            () => Amplifier, // 5
+            () => Fire4, // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Int)), // 7
+            () => LeyLines, // 8
+            () => Fire4, // 9
+            () => Fire4, // 10
+            () => Fire4, // 11
+            () => Despair, // 12
+            () => Xenoglossy, // 13
+            () => Manafont, // 14
+            () => Fire4, // 15
+            () => Fire4, // 16
+            () => Fire4, // 17
+            () => Paradox, // 18
+            () => Fire4, // 19
+            () => Fire4, // 20
+            () => Thunder3, // 21
+            () => Triplecast, // 22
+            () => Fire4, // 23
+            () => Despair, // 24
+            () => Transpose, // 25
+            () => Blizzard3, // 26
+            () => Blizzard4, // 27
+            () => Paradox, // 28
+            () => Transpose, // 29
+            () => Fire3 // 30 - Firestarter from the Astral Fire Paradox
+        ];
     }
 
     internal class BLMStandardOpener : BLMOpenerBase

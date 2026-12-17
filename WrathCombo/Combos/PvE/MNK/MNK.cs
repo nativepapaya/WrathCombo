@@ -152,11 +152,23 @@ internal partial class MNK : Melee
             ReportMNKPositionalHints();
 
             if (IsEnabled(Preset.MNK_STUseOpener) &&
-                Opener().FullOpener(ref actionID))
-                return Opener().OpenerStep > 12 &&
-                       CanWeave() && Chakra >= 5
+                Opener() is var opener && opener.FullOpener(ref actionID))
+            {
+                if (opener is MNKSyncedOpener)
+                {
+                    if (actionID == Demolish && IsEnabled(Preset.MNK_STUseTrueNorth) &&
+                        !OnTargetsRear() && GetRemainingCharges(Role.TrueNorth) > MNK_ManualTN && Role.CanTrueNorth())
+                        return Role.TrueNorth;
+
+                    // Finish the scripted weaves before spending any extra Brotherhood chakra.
+                    if (actionID is RiddleOfWind or PerfectBalance || !IsOffCooldown(TheForbiddenChakra))
+                        return actionID;
+                }
+
+                return opener.OpenerStep > 12 && CanWeave() && Chakra >= 5
                     ? TheForbiddenChakra
                     : actionID;
+            }
 
             if (IsEnabled(Preset.MNK_STUseMeditation) &&
                 UseMeditate())

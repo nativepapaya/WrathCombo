@@ -64,32 +64,22 @@ internal partial class DNC
     /// <returns>The chosen Opener.</returns>
     internal static WrathOpener Opener()
     {
-        if (DNC_ST_OpenerSelection ==
-            (int)Openers.FifteenSecond &&
-            Opener15S.LevelChecked)
-            return Opener15S;
+        DNCOpenerBase? selected = (Openers)(int)DNC_ST_OpenerSelection switch
+        {
+            Openers.FifteenSecond => Opener15S,
+            Openers.SevenSecond => Opener07S,
+            Openers.ThirtySecondTech => Opener30STech,
+            Openers.SevenPlusSecondTech => Opener07PlusSTech,
+            Openers.SevenSecondTech => Opener07STech,
+            _ => null
+        };
 
-        if (DNC_ST_OpenerSelection ==
-            (int)Openers.SevenSecond &&
-            Opener07S.LevelChecked)
-            return Opener07S;
+        if (selected is null) return WrathOpener.Dummy;
+        if (Lvl70.LevelChecked) return Lvl70.ForCountdown(selected);
+        if (Lvl80.LevelChecked) return Lvl80.ForCountdown(selected);
+        if (Lvl90.LevelChecked) return Lvl90.ForCountdown(selected);
 
-        if (DNC_ST_OpenerSelection ==
-            (int)Openers.ThirtySecondTech &&
-            Opener30STech.LevelChecked)
-            return Opener30STech;
-
-        if (DNC_ST_OpenerSelection ==
-            (int)Openers.SevenPlusSecondTech &&
-            Opener07PlusSTech.LevelChecked)
-            return Opener07PlusSTech;
-
-        if (DNC_ST_OpenerSelection ==
-            (int)Openers.SevenSecondTech &&
-            Opener07STech.LevelChecked)
-            return Opener07STech;
-
-        return WrathOpener.Dummy;
+        return selected.LevelChecked ? selected : WrathOpener.Dummy;
     }
 
     /// <summary>
@@ -644,26 +634,141 @@ internal partial class DNC
             !InCombat();
     }
 
+    private static readonly Func<uint>[] StandardStart =
+    [
+        () => All.Cease, // 1
+        () => StandardStep, // 2
+        () => Gauge.NextStep, // 3
+        () => Gauge.NextStep, // 4
+        () => Peloton, // 5
+        () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
+        () => StandardFinish2, // 7
+        () => TechnicalStep, // 8
+        () => Gauge.NextStep, // 9
+        () => Gauge.NextStep, // 10
+        () => Gauge.NextStep, // 11
+        () => Gauge.NextStep, // 12
+        () => TechnicalFinish4, // 13
+        () => Devilment // 14
+    ];
+
+    private static readonly Func<uint>[] ThirtySecondStart =
+    [
+        () => All.Cease, // 1
+        () => StandardStep, // 2
+        () => Gauge.NextStep, // 3
+        () => Gauge.NextStep, // 4
+        () => StandardFinish2, // 5
+        () => Peloton, // 6
+        () => TechnicalStep, // 7
+        () => Gauge.NextStep, // 8
+        () => Gauge.NextStep, // 9
+        () => Gauge.NextStep, // 10
+        () => Gauge.NextStep, // 11
+        () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 12
+        () => TechnicalFinish4, // 13
+        () => Devilment // 14
+    ];
+
+    private static readonly Func<uint>[] TechnicalStart =
+    [
+        () => All.Cease, // 1
+        () => TechnicalStep, // 2
+        () => Gauge.NextStep, // 3
+        () => Gauge.NextStep, // 4
+        () => Gauge.NextStep, // 5
+        () => Gauge.NextStep, // 6
+        () => Peloton, // 7
+        () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 8
+        () => TechnicalFinish4, // 9
+        () => Devilment // 10
+    ];
+
+    private static readonly DNCSyncedOpener Lvl70 = new(70);
+    private static readonly DNCSyncedOpener Lvl80 = new(80);
+    private static readonly DNCSyncedOpener Lvl90 = new(90);
+
+    private sealed class DNCSyncedOpener : DNCOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+        public override List<Func<uint>> OpenerActions { get; set; } = new(21);
+
+        private readonly Func<uint> burstGcd;
+        private DNCOpenerBase? countdown;
+
+        public DNCSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            burstGcd = BurstWeaponskill;
+        }
+
+        public DNCSyncedOpener ForCountdown(DNCOpenerBase selected)
+        {
+            if (countdown == selected || OpenerStep > 0)
+                return this;
+
+            countdown = selected;
+            PrepullDelays = selected.PrepullDelays;
+            SkipSteps = selected.SkipSteps;
+            OpenerActions.Clear();
+            OpenerActions.AddRange(selected switch
+            {
+                ThirtySecondTechOpener => ThirtySecondStart,
+                SevenSecondTechOpener or SevenPlusSecondTechOpener => TechnicalStart,
+                _ => StandardStart
+            });
+
+            // Technical Finish guarantees Tillana, and Devilment guarantees Starfall at 90.
+            OpenerActions.Add(MinOpenerLevel == 90 ? () => Tillana : burstGcd);
+            if (MinOpenerLevel >= 80)
+                OpenerActions.Add(() => Flourish);
+            OpenerActions.Add(burstGcd);
+            OpenerActions.Add(MinOpenerLevel == 90 ? () => StarfallDance : burstGcd);
+
+            // The shorter Standard countdown leaves three more GCDs before the next dance.
+            if (selected is SevenSecondOpener)
+            {
+                OpenerActions.Add(burstGcd);
+                OpenerActions.Add(burstGcd);
+                OpenerActions.Add(burstGcd);
+            }
+
+            return this;
+        }
+
+        public override bool HasCooldowns() =>
+            (MinOpenerLevel == 70 || IsOffCooldown(Flourish)) &&
+            (countdown is SevenPlusSecondTechOpener
+                ? LocalPlayer.HasStatus(Buffs.StandardFinish) &&
+                  GetCooldownRemainingTime(StandardStep) <= 13 &&
+                  ActionReady(TechnicalStep) && IsOffCooldown(Devilment) && !InCombat()
+                : base.HasCooldowns());
+
+        private uint BurstWeaponskill()
+        {
+            if (MinOpenerLevel >= 80 && Gauge.Esprit >= 50)
+                return SaberDance;
+
+            if (LocalPlayer.HasStatus(Buffs.SilkenFlow) ||
+                MinOpenerLevel >= 80 && LocalPlayer.HasStatus(Buffs.FlourishingFlow))
+                return Fountainfall;
+
+            if (LocalPlayer.HasStatus(Buffs.SilkenSymmetry) ||
+                MinOpenerLevel >= 80 && LocalPlayer.HasStatus(Buffs.FlourishingSymmetry))
+                return ReverseCascade;
+
+            return ComboAction == Cascade && ComboTimer > 0 ? Fountain : Cascade;
+        }
+    }
+
     internal static FifteenSecondOpener Opener15S = new();
 
     internal class FifteenSecondOpener : DNCOpenerBase
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
-            () => All.Cease, // 1
-            () => StandardStep, // 2
-            () => Gauge.NextStep, // 3
-            () => Gauge.NextStep, // 4
-            () => Peloton, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
-            () => StandardFinish2, // 7
-            () => TechnicalStep, // 8
-            () => Gauge.NextStep, // 9
-            () => Gauge.NextStep, // 10
-            () => Gauge.NextStep, // 11
-            () => Gauge.NextStep, // 12
-            () => TechnicalFinish4, // 13
-            () => Devilment, // 14
+            .. StandardStart,
             () => Tillana, // 15
             () => Flourish, // 16
             () => DanceOfTheDawn, // 17
@@ -695,20 +800,7 @@ internal partial class DNC
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
-            () => All.Cease, // 1
-            () => StandardStep, // 2
-            () => Gauge.NextStep, // 3
-            () => Gauge.NextStep, // 4
-            () => Peloton, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
-            () => StandardFinish2, // 7
-            () => TechnicalStep, // 8
-            () => Gauge.NextStep, // 9
-            () => Gauge.NextStep, // 10
-            () => Gauge.NextStep, // 11
-            () => Gauge.NextStep, // 12
-            () => TechnicalFinish4, // 13
-            () => Devilment, // 14
+            .. StandardStart,
             () => Tillana, // 15
             () => Flourish, // 16
             () => DanceOfTheDawn, // 17
@@ -744,20 +836,7 @@ internal partial class DNC
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
-            () => All.Cease, // 1
-            () => StandardStep, // 2
-            () => Gauge.NextStep, // 3
-            () => Gauge.NextStep, // 4
-            () => StandardFinish2, // 5
-            () => Peloton, // 6
-            () => TechnicalStep, // 7
-            () => Gauge.NextStep, // 8
-            () => Gauge.NextStep, // 9
-            () => Gauge.NextStep, // 10
-            () => Gauge.NextStep, // 11
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 12
-            () => TechnicalFinish4, // 13
-            () => Devilment, // 14
+            .. ThirtySecondStart,
             () => LastDance, // 15
             () => Flourish, // 16
             () => FinishingMove, // 17
@@ -791,16 +870,7 @@ internal partial class DNC
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
-            () => All.Cease, // 1
-            () => TechnicalStep, // 2
-            () => Gauge.NextStep, // 3
-            () => Gauge.NextStep, // 4
-            () => Gauge.NextStep, // 5
-            () => Gauge.NextStep, // 6
-            () => Peloton, // 7
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 8
-            () => TechnicalFinish4, // 9
-            () => Devilment, // 10
+            .. TechnicalStart,
             () => LastDance, // 11
             () => Flourish, // 12
             () => FinishingMove, // 13
@@ -838,16 +908,7 @@ internal partial class DNC
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
-            () => All.Cease, // 1
-            () => TechnicalStep, // 2
-            () => Gauge.NextStep, // 3
-            () => Gauge.NextStep, // 4
-            () => Gauge.NextStep, // 5
-            () => Gauge.NextStep, // 6
-            () => Peloton, // 7
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 8
-            () => TechnicalFinish4, // 9
-            () => Devilment, // 10
+            .. TechnicalStart,
             () => Tillana, // 11
             () => Flourish, // 12
             () => FinishingMove, // 13

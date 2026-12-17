@@ -30,9 +30,22 @@ internal partial class WAR : Tank
 
     #region Openers
 
+    private static readonly WARSyncedOpener Lvl70 = new(70);
+    private static readonly WARSyncedOpener Lvl80 = new(80);
+    private static readonly WARSyncedOpener Lvl90 = new(90);
     internal static WAROpenerMaxLevel1 Opener1 = new();
+
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (Opener1.LevelChecked)
             return Opener1;
 
@@ -54,26 +67,88 @@ internal partial class WAR : Tank
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
-            ([1], () => CountdownActive || InCombat() || !WAR_Opener_PrepullBlock),
-            ([11, 13, 15], () => !HasCharges(Onslaught) || WAR_ST_BalanceOpener_GapcloserChoice == 0)
+            ([1], () => CountdownActive || InCombat() || !WAR_Opener_PrepullBlock)
         ];
+
+        protected static bool SkipOnslaught() =>
+            WAR_ST_BalanceOpener_GapcloserChoice == 0 || !HasCharges(Onslaught);
 
         public override bool HasCooldowns() =>
             IsOffCooldown(InnerRelease) &&
             IsOffCooldown(Upheaval) &&
-            GetRemainingCharges(Infuriate) >= 2 &&
-            GetRemainingCharges(Onslaught) >= 3;
-    }
+            GetRemainingCharges(Infuriate) >= 2;
 
-    internal class WAROpenerMaxLevel1 : WAROpenerBase
-    {
-        public override List<Func<uint>> OpenerActions { get; set; } =
+        protected static readonly Func<uint>[] Pull =
         [
             () => All.Cease, // 1
             () => InMeleeRange() ? HeavySwing : Tomahawk, // 2
             () => Infuriate, // 3
             () => ComboAction is HeavySwing ? Maim : HeavySwing, // 4
-            () => ComboAction is Maim ? StormsEye : Maim, // 5
+            () => ComboAction is Maim ? StormsEye : Maim // 5
+        ];
+    }
+
+    private sealed class WARSyncedOpener : WAROpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public WARSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            SkipSteps.Add((level == 90 ? [11, 13, 15] : [11, 13], SkipOnslaught));
+
+            // At 70 the three free cleaves go first; Infuriate only supplies gauge.
+            // From 80, Inner Chaos consumes Nascent Chaos without spending an IR stack.
+            Func<uint> spender = level == 70 ? () => FellCleave : () => InnerChaos;
+            OpenerActions =
+            [
+                .. Pull,
+                () => ComboAction is Maim ? StormsEye : HeavySwing, // 6
+                () => InnerRelease, // 7
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 8
+                spender, // 9
+                () => Upheaval, // 10
+                () => Onslaught, // 11
+                () => FellCleave, // 12
+                () => Onslaught, // 13
+                () => FellCleave // 14
+            ];
+
+            if (level == 90)
+                OpenerActions.Add(() => Onslaught); // 15
+
+            OpenerActions.Add(() => FellCleave);
+            OpenerActions.Add(() => Infuriate);
+            if (level == 90)
+                OpenerActions.Add(() => PrimalRend);
+
+            OpenerActions.Add(spender);
+            // The melee pull already started this combo before Inner Release.
+            OpenerActions.Add(() => ComboAction is HeavySwing ? Maim : HeavySwing);
+            OpenerActions.Add(() => ComboAction is Maim ? StormsPath : Maim);
+            OpenerActions.Add(() => ComboAction is Maim ? StormsPath : HeavySwing);
+            OpenerActions.Add(() => FellCleave);
+        }
+
+        public override bool HasCooldowns() =>
+            ActionLearned(InnerRelease) &&
+            base.HasCooldowns() &&
+            (WAR_ST_BalanceOpener_GapcloserChoice == 0 ||
+             GetRemainingCharges(Onslaught) >= (MinOpenerLevel == 90 ? 3 : 2));
+    }
+
+    internal class WAROpenerMaxLevel1 : WAROpenerBase
+    {
+        public WAROpenerMaxLevel1() => SkipSteps.Add(([11, 13, 15], SkipOnslaught));
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() && GetRemainingCharges(Onslaught) >= 3;
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            .. Pull,
             () => ComboAction is StormsEye or StormsPath ? HeavySwing : StormsEye, // 6
             () => InnerRelease, // 7
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 8

@@ -1195,10 +1195,10 @@
     <value>マレフィク または コンバスを以下のオプションに置き換えます</value>
   </data>
   <data name="AST_ST_DPS_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 92)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／92+)</value>
   </data>
   <data name="AST_ST_DPS_Opener_Desc" xml:space="preserve">
-    <value>レベル92以降にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="AST_ST_DPS_CombustUptime_Name" xml:space="preserve">
     <value>コンバス維持オプション</value>
@@ -1702,10 +1702,10 @@
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="BLM_ST_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="BLM_ST_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="BLM_ST_Transpose_Name" xml:space="preserve">
     <value>トランスオプション</value>
@@ -2143,10 +2143,10 @@
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="BRD_Adv_Song_Name" xml:space="preserve">
     <value>吟遊詩人の歌オプション</value>
@@ -2451,10 +2451,10 @@
 このモードは、ローテーションをカスタマイズしたい場合に最適です。</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。
 要件:
 - スタンダードステップ対応
 - テクニカルステップの準備完了
@@ -2900,11 +2900,11 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。
-要件:
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。
+レベル100での要件:
 - MP 7,000以上
 - シャドウブリンガーのチャージが2つ準備完了
 - 影身具現のリキャスト完了
@@ -3450,10 +3450,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="DRG_ST_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="DRG_ST_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="DRG_ST_Buffs_Name" xml:space="preserve">
     <value>バフオプション</value>
@@ -3728,7 +3728,7 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
     <value>The Balanceオープナー</value>
   </data>
   <data name="GNB_ST_Opener_Desc" xml:space="preserve">
-    <value>レベル90から、スキルスピードと現在のレベルに基づいてオープナーをローテーションに追加します。</value>
+    <value>レベル70／80ではレベルに応じたオープナーを使用します。レベル90以上ではスキルスピードも考慮します。</value>
   </data>
   <data name="GNB_ST_NoMercy_Name" xml:space="preserve">
     <value>ノー・マーシーオプション</value>
@@ -4318,10 +4318,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 90／100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Desc" xml:space="preserve">
-    <value>レベル90／100でThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="MCH_ST_Adv_Stabilizer_Name" xml:space="preserve">
     <value>バレルヒーターオプション</value>
@@ -4605,7 +4605,7 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
     <value>オープナーオプション</value>
   </data>
   <data name="MNK_STUseOpener_Desc" xml:space="preserve">
-    <value>選択したThe Balanceオープナーをレベル90／100で追加します。</value>
+    <value>レベル70／80ではレベルに応じたオープナーを、レベル90／100では選択したオープナーを使用します。</value>
   </data>
   <data name="MNK_STUseBuffs_Name" xml:space="preserve">
     <value>バフオプション</value>
@@ -4836,11 +4836,11 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>レベル100でThe Balanceオープナーを追加します。
-要件:
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。
+レベル100での要件:
 - ムドラ2チャージ準備完了
 - 毒盛の術のリキャスト完了
 - 百雷銃のリキャスト完了
@@ -5190,10 +5190,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Name" xml:space="preserve">
-    <value>The Balanceオープナー（レベル90／100）</value>
+    <value>The Balanceオープナー（レベル70／80／90／100）</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Desc" xml:space="preserve">
-    <value>レベル90／100のThe Balanceオープナーを組み込みます。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="PCT_ST_AdvancedMode_SubtractivePalette_Name" xml:space="preserve">
     <value>サブトラクティブパレット機能</value>
@@ -5554,10 +5554,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="PLD_ST_Interrupt_Name" xml:space="preserve">
     <value>割り込みオプション</value>
@@ -6100,10 +6100,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="RPR_ST_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 90／100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="RPR_ST_Opener_Desc" xml:space="preserve">
-    <value>レベル90／100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="RPR_ST_ArcaneCircle_Name" xml:space="preserve">
     <value>アルケインサークルオプション</value>
@@ -6464,11 +6464,11 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="RDM_Balance_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。
-オープナーのタイムアウト設定がヴァルエアロガの詠唱時間より長く設定されていることを確認してください。
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。
+オープナーのタイムアウトは最初の魔法の詠唱時間より長く設定してください。
 **標準オープナーはコル・ア・コル／アンガジェマンを使用するには近接範囲に移動する必要があります**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">
@@ -6941,10 +6941,10 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
     <value>ドシス I／II／III にさまざまなオプションを追加します。</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 92)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／92+)</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Desc" xml:space="preserve">
-    <value>レベル92以降はThe Balanceオープナーを使用します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="SGE_ST_Adv_DPS_EDosis_Name" xml:space="preserve">
     <value>エウクラシア・ドシスオプション</value>
@@ -7853,10 +7853,10 @@ POST 94: バーストウィンドウ中に使用します。</value>
     <value>ルインI／激成魔を以下のオプションに置き換えます。</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Bio_Name" xml:space="preserve">
     <value>バイオ／蠱毒法オプション</value>
@@ -8320,10 +8320,10 @@ POST 94: バーストウィンドウ中に使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_DemiSummons_Name" xml:space="preserve">
     <value>デミ召喚コンボオプション</value>
@@ -8667,11 +8667,11 @@ POST 94: バーストウィンドウ中に使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="VPR_ST_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="VPR_ST_Opener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。
- 最初の副ワインダーは常にフランクファーストです。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。
+レベル100では、最初の副ワインダーは常に側面から開始します。</value>
   </data>
   <data name="VPR_ST_SerpentsIre_Name" xml:space="preserve">
     <value>蛇の霊気</value>
@@ -8939,10 +8939,10 @@ POST 94: バーストウィンドウ中に使用します。</value>
 ローテーションを細かく調整したい場合に適した設定です。</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 100)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／100)</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>レベル100にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="WAR_ST_StormsEye_Name" xml:space="preserve">
     <value>シュトルムブレハオプション</value>
@@ -9458,10 +9458,10 @@ POST 94: バーストウィンドウ中に使用します。</value>
     <value>グレア／ストーン／エアロ／ディアのリキャストとスペル機能の集合です。</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Name" xml:space="preserve">
-    <value>The Balanceオープナー (レベル 92)</value>
+    <value>The Balanceオープナー (レベル 70／80／90／92+)</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Desc" xml:space="preserve">
-    <value>レベル92以降にThe Balanceオープナーを追加します。</value>
+    <value>レベルシンク後のレベルに応じたオープナーを使用します。</value>
   </data>
   <data name="WHM_ST_MainCombo_Move_DoT_Name" xml:space="preserve">
     <value>移動DoTオプション</value>

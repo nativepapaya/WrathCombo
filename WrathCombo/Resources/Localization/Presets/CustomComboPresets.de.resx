@@ -1194,10 +1194,10 @@ Dies ist die ideale Option für Neuankömmlinge des Jobs.</value>
     <value>Ersetzt Spannungsaspekt oder Konjunktion durch folgende Optionen</value>
   </data>
   <data name="AST_ST_DPS_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 92)</value>
+    <value>Balance Opener (Level 70/80/90/92+)</value>
   </data>
   <data name="AST_ST_DPS_Opener_Desc" xml:space="preserve">
-    <value>Fügt den Balance opener für Stufe 92 hinzu.</value>
+    <value>Wählt den Opener für die aktuelle Stufe unter Berücksichtigung der Stufenanpassung.</value>
   </data>
   <data name="AST_ST_DPS_CombustUptime_Name" xml:space="preserve">
     <value>Konjunktion uptime Option</value>

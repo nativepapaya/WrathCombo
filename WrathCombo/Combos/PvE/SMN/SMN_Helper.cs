@@ -774,9 +774,22 @@ internal partial class SMN
     #endregion
 
     #region Opener
+    private static readonly SMNSyncedOpener Lvl70 = new(70);
+    private static readonly SMNSyncedOpener Lvl80 = new(80);
+    private static readonly SMNSyncedOpener Lvl90 = new(90);
     internal static SMNOpenerMaxLevel1 Opener1 = new();
+
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         return Opener1.LevelChecked ? Opener1 : WrathOpener.Dummy;
     }
 
@@ -795,8 +808,7 @@ internal partial class SMN
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
-            ([1], () => CountdownActive || InCombat() || !SMN_Opener_PrepullBlock),
-            ([28], () => SMN_Opener_SkipSwiftcast == 2)
+            ([1], () => CountdownActive || InCombat() || !SMN_Opener_PrepullBlock)
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
@@ -804,24 +816,94 @@ internal partial class SMN
             ([2], () => !SMN_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 1.5f))
         ];
 
-        public override bool HasCooldowns()
+        public override bool HasCooldowns() =>
+            HasPetPresent() &&
+            IsOffCooldown(SearingLight) &&
+            IsOffCooldown(EnergyDrain);
+    }
+
+    private sealed class SMNSyncedOpener : SMNOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            OriginalHook(Aethercharge) == SummonBahamut &&
+            ActionReady(SummonBahamut) &&
+            (SMN_Opener_SkipSwiftcast == 2 || IsOffCooldown(Role.Swiftcast));
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            () => Ruin3, // 2
+            () => SummonBahamut, // 3
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Int)), // 4
+            () => AstralImpulse, // 5
+            () => SearingLight, // 6
+            () => AstralImpulse, // 7
+            () => AstralImpulse, // 8
+            () => EnergyDrain, // 9
+            () => AstralImpulse, // 10
+            () => EnkindleBahamut, // 11
+            () => Fester, // 12
+            () => AstralImpulse, // 13
+            () => Deathflare, // 14
+            () => Fester, // 15
+            () => AstralImpulse // 16
+        ];
+
+        public SMNSyncedOpener(int level)
         {
-            if (!HasPetPresent())
-                return false;
+            MinOpenerLevel = level;
+            // A clipped double weave can cost the final GCD of Dreadwyrm Trance.
+            SkipSteps.Add(([16], () => OriginalHook(Ruin) != AstralImpulse));
 
-            if (!ActionReady(SummonSolarBahamut) ||
-                !IsOffCooldown(SearingFlash) ||
-                !IsOffCooldown(SearingLight) ||
-                !IsOffCooldown(Role.Swiftcast) ||
-                !IsOffCooldown(EnergyDrain))
-                return false;
-
-            return true;
+            if (level == 90)
+            {
+                OpenerActions.AddRange([
+                    () => SummonTitan2, // 17
+                    () => TopazRite, // 18
+                    () => MountainBuster, // 19
+                    () => TopazRite, // 20
+                    () => MountainBuster, // 21
+                    () => TopazRite, // 22
+                    () => MountainBuster, // 23
+                    () => TopazRite, // 24
+                    () => MountainBuster, // 25
+                    () => SummonGaruda2, // 26
+                    () => Role.Swiftcast, // 27
+                    () => Slipstream // 28
+                ]);
+                SkipSteps.Add(([27], () => SMN_Opener_SkipSwiftcast == 2));
+            }
+            else
+            {
+                // Before Elemental Mastery, spend Further Ruin and both Ifrit stacks under potion.
+                Func<uint> ruby = level == 70 ? () => RubyRuin3 : () => RubyRite;
+                OpenerActions.AddRange([
+                    () => Ruin4, // 17
+                    () => SummonIfrit, // 18
+                    () => Role.Swiftcast, // 19
+                    ruby, // 20
+                    ruby // 21
+                ]);
+                SkipSteps.Add(([19], () => SMN_Opener_SkipSwiftcast == 2));
+            }
         }
     }
 
     internal class SMNOpenerMaxLevel1 : SMNOpenerBase
     {
+        public SMNOpenerMaxLevel1() =>
+            SkipSteps.Add(([28], () => SMN_Opener_SkipSwiftcast == 2));
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            ActionReady(SummonSolarBahamut) &&
+            IsOffCooldown(SearingFlash) &&
+            IsOffCooldown(Role.Swiftcast);
+
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1

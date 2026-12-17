@@ -259,15 +259,22 @@ internal partial class RDM
     #endregion
 
     #region Opener
+    private static readonly RDMSyncedOpener Lvl70 = new(70);
+    private static readonly RDMSyncedOpener Lvl80 = new(80);
+    private static readonly RDMSyncedOpener Lvl90 = new(90);
     internal static Standard Opener1 = new();
     internal static GapClosing Opener2 = new();
     internal static FirstGCD Opener3 = new();
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked) return Lvl70;
+        if (Lvl80.LevelChecked) return Lvl80;
+        if (Lvl90.LevelChecked) return Lvl90;
+
         if (RDM_Opener_Selection == 0 && Opener1.LevelChecked) return Opener1;
         if (RDM_Opener_Selection == 1 && Opener2.LevelChecked) return Opener2;
-        if (RDM_Opener_Selection == 2 && Opener2.LevelChecked) return Opener3;
+        if (RDM_Opener_Selection == 2 && Opener3.LevelChecked) return Opener3;
 
         return (Opener1.LevelChecked) ? Opener1 : WrathOpener.Dummy;
     }
@@ -295,15 +302,68 @@ internal partial class RDM
             ([1], () => CountdownActive || InCombat() || !RDM_Opener_PrepullBlock)
         ];
 
-        public override bool HasCooldowns()
-        {
-            if (!ActionsReady([Role.Swiftcast, Fleche, Embolden, ContreSixte]) || GetRemainingCharges(Acceleration) < 2 ||
-                !IsOffCooldown(Manafication) ||
-                GetRemainingCharges(Engagement) < 2 ||
-                GetRemainingCharges(Corpsacorps) < 2)
-                return false;
+        protected static bool HasOpenerCooldowns(uint accelerationCharges) =>
+            ActionReady(Role.Swiftcast) && ActionReady(Fleche) &&
+            ActionReady(Embolden) && ActionReady(ContreSixte) &&
+            GetRemainingCharges(Acceleration) >= accelerationCharges &&
+            IsOffCooldown(Manafication) &&
+            GetRemainingCharges(Engagement) >= 2 &&
+            GetRemainingCharges(Corpsacorps) >= 2;
 
-            return true;
+        public override bool HasCooldowns() => HasOpenerCooldowns(2);
+    }
+
+    private sealed class RDMSyncedOpener : RDMOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        public override bool HasCooldowns() =>
+            !CanInstantCast && Gauge.ManaStacks == 0 && ActionLearned(Manafication) &&
+            HasOpenerCooldowns(1);
+
+        // Prepull Acceleration is only useful once it grants Grand Impact.
+        private static bool GapClose => RDM_Opener_Selection == 1;
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public RDMSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => PartyInCombat() && !Player.Object.IsCasting ? OriginalHook(Jolt) : OriginalHook(Veraero), // 2
+                () => OriginalHook(Verthunder), // 3
+                () => Role.Swiftcast, // 4
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Int)), // 5
+                () => OriginalHook(Verthunder), // 6
+                () => Fleche, // 7
+                () => Acceleration, // 8
+                () => OriginalHook(Verthunder), // 9
+                () => Embolden, // 10
+                () => Manafication, // 11 - three free enchanted strikes at 25 yalms
+                () => EnchantedRiposteManafication, // 12
+                () => ContreSixte, // 13
+                () => EnchantedZwerchhauManafication, // 14
+                () => GapClose ? Corpsacorps : Engagement, // 15
+                () => EnchantedRedoublementManafication, // 16
+                () => GapClose ? Engagement : Corpsacorps, // 17
+                () => UseHolyFlare(Verholy), // 18
+                () => GapClose ? Corpsacorps : Engagement, // 19
+                () => GapClose ? Engagement : Corpsacorps // 20
+            ];
+
+            SkipSteps.Add(([15, 19], () => !GapClose && !InMeleeRange()));
+            SkipSteps.Add(([17, 20], () => !InMeleeRange()));
+
+            if (level >= 80)
+                OpenerActions.Add(() => Scorch);
+            if (level == 90)
+                OpenerActions.Add(() => Resolution);
+
+            OpenerActions.Add(() => UseVerFire() ? Verfire : UseVerStone() ? Verstone : OriginalHook(Jolt));
+            OpenerActions.Add(() => UseInstantCastST(Verthunder));
         }
     }
 

@@ -775,11 +775,23 @@ internal partial class PLD
 
     #region Openers
 
+    private static readonly PLDSyncedOpener Lvl70 = new(70);
+    private static readonly PLDSyncedOpener Lvl80 = new(80);
+    private static readonly PLDSyncedOpener Lvl90 = new(90);
     internal static PLDLvl100StandardOpener Lvl100StandardOpener = new();
     internal static PLDLvl100EarlyBuffOpener Lvl100EarlyBuffOpener = new();
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (PLD_SelectedOpener == 1 && Lvl100EarlyBuffOpener.LevelChecked)
             return Lvl100EarlyBuffOpener;
 
@@ -806,10 +818,65 @@ internal partial class PLD
 
         public override bool HasCooldowns() =>
             IsOffCooldown(FightOrFlight) &&
-            IsOffCooldown(Imperator) &&
+            IsOffCooldown(MinOpenerLevel >= 96 ? Imperator : Requiescat) &&
             IsOffCooldown(CircleOfScorn) &&
-            IsOffCooldown(Expiacion) &&
+            IsOffCooldown(MinOpenerLevel >= 86 ? Expiacion : SpiritsWithin) &&
             IsOffCooldown(GoringBlade);
+    }
+
+    private sealed class PLDSyncedOpener : PLDOpenerBase
+    {
+        public override int MinOpenerLevel { get; }
+        public override int MaxOpenerLevel => MinOpenerLevel;
+
+        private static bool Early => PLD_SelectedOpener == 1;
+        private static uint Potion() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength));
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() && LocalPlayer.CurrentMp >= 6 * GetResourceCost(HolySpirit);
+
+        public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
+        [
+            ([2], () => !PLD_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (InMeleeRange() ? 0 : 1.75f)))
+        ];
+
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public PLDSyncedOpener(int level)
+        {
+            MinOpenerLevel = level;
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => HolySpirit, // 2
+                () => FastBlade, // 3
+                () => Early ? Potion() : RiotBlade, // 4
+                () => Early ? RiotBlade : Potion(), // 5
+                () => Early ? FightOrFlight : RoyalAuthority, // 6
+                () => Early ? Requiescat : FightOrFlight, // 7
+                () => Early ? RoyalAuthority : Requiescat, // 8
+                () => GoringBlade, // 9
+                () => CircleOfScorn, // 10
+                () => level == 90 ? Expiacion : SpiritsWithin, // 11
+                () => level >= 80 ? Confiteor : HolySpirit, // 12
+                () => Intervene, // 13
+                () => level == 90 ? BladeOfFaith : HolySpirit, // 14
+                () => Intervene, // 15
+                () => level == 90 ? BladeOfTruth : HolySpirit, // 16
+                () => level == 90 ? BladeOfValor : HolySpirit, // 17
+                // Below 90 the first Holy Spirit uses Divine Might, leaving one more Requiescat stack.
+                () => HolySpirit // 18
+            ];
+
+            if (level == 90)
+                AllowUpgradeSteps = [12, 14, 16, 17];
+
+            if (level >= 80)
+                OpenerActions.AddRange([() => Atonement, () => Supplication, () => Sepulchre]);
+
+            SkipSteps.Add(([2], () => InMeleeRange()));
+            SkipSteps.Add(([13, 15], () => !HasCharges(Intervene) || PLD_ST_AdvancedMode_BalanceOpener_Intervene != 0));
+        }
     }
 
     internal class PLDLvl100StandardOpener : PLDOpenerBase

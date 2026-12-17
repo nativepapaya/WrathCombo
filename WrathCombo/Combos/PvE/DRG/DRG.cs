@@ -167,8 +167,16 @@ internal partial class DRG : Melee
             ReportDRGPositionalHints();
 
             if (IsEnabled(Preset.DRG_ST_Opener) &&
-                Opener().FullOpener(ref actionID))
+                Opener() is var opener && opener.FullOpener(ref actionID))
+            {
+                if (opener is DRGSyncedOpener && IsEnabled(Preset.DRG_TrueNorthDynamic) &&
+                    (actionID is Disembowel or ChaosThrust or ChaoticSpring or WheelingThrust && !OnTargetsRear() ||
+                     actionID == FangAndClaw && !OnTargetsFlank()) &&
+                    GetRemainingCharges(Role.TrueNorth) > DRG_ManualTN && Role.CanTrueNorth())
+                    return Role.TrueNorth;
+
                 return actionID;
+            }
 
             if (ContentSpecificActions.TryGet(ref actionID, out uint contentAction))
                 return contentAction;

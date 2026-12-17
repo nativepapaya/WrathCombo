@@ -304,10 +304,22 @@ internal partial class WHM
 
     #region Opener
 
+    private static readonly WHMSyncedOpener Lvl70 = new(70, () => Stone4, () => Aero2);
+    private static readonly WHMSyncedOpener Lvl80 = new(80, () => Glare1, () => Dia);
+    private static readonly WHMSyncedOpener Lvl90 = new(90, () => Glare3, () => Dia);
     internal static WHMOpenerMaxLevel1 Opener1 = new();
 
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked)
+            return Lvl70;
+
+        if (Lvl80.LevelChecked)
+            return Lvl80;
+
+        if (Lvl90.LevelChecked)
+            return Lvl90;
+
         if (Opener1.LevelChecked)
             return Opener1;
 
@@ -324,8 +336,7 @@ internal partial class WHM
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
-            ([1], () => CountdownActive || InCombat() || !WHM_Opener_PrepullBlock),
-            ([9], () => !BloodLilyReady)
+            ([1], () => CountdownActive || InCombat() || !WHM_Opener_PrepullBlock)
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
@@ -345,8 +356,38 @@ internal partial class WHM
         }
     }
 
+    private sealed class WHMSyncedOpener(int level, Func<uint> filler, Func<uint> dot) : WHMOpenerBase
+    {
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            filler, // 2
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 3
+            dot, // 4
+            filler, // 5
+            filler, // 6
+            () => PresenceOfMind, // 7
+            filler, // 8
+            () => Assize, // 9
+            filler, // 10
+            filler, // 11
+            () => level >= 80 && BloodLilyReady ? AfflatusMisery : filler(), // 12
+            filler, // 13
+            filler, // 14
+            filler, // 15
+            filler, // 16
+            filler, // 17
+            dot // 18
+        ];
+    }
+
     internal class WHMOpenerMaxLevel1 : WHMOpenerBase
     {
+        public WHMOpenerMaxLevel1() => SkipSteps.Add(([9], () => !BloodLilyReady));
+
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1

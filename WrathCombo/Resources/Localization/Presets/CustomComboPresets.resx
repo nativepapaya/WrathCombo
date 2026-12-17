@@ -731,10 +731,10 @@ Will be targeted to any enemy, then your focus target, then soft and hard target
     <value>Advanced DPS Mode - Single Target</value>
   </data>
   <data name="AST_ST_DPS_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener from level 92 onwards.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="AST_ST_DPS_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 92)</value>
+    <value>Balance Opener (Level 70/80/90/92+)</value>
   </data>
   <data name="AST_ST_DPS_StellarDetonation_Desc" xml:space="preserve">
     <value>Adds early Stellar Detonation with Giant Dominance based on targets HP percentage and type of encounter</value>
@@ -1123,10 +1123,10 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Movement Option</value>
   </data>
   <data name="BLM_ST_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="BLM_ST_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="BLM_ST_SimpleMode_Desc" xml:space="preserve">
     <value>Replaces Blizzard I with a full one-button single target rotation.
@@ -2177,10 +2177,10 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Advanced Mode - Single Target</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="BRD_ST_Adv_oGCD_Desc" xml:space="preserve">
     <value>Weave Sidewinder, Empyreal arrow, Bloodletter, and Pitch perfect when available.</value>
@@ -2687,7 +2687,7 @@ Will not use while under Technical Finish</value>
     <value>Technical Dance Option</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
+    <value>Uses the opener for your effective level, including level sync.
 Requirements:
 - Standard Step ready
 - Technical Step ready
@@ -2696,7 +2696,7 @@ Requirements:
 (REQUIRES a countdown)</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="DNC_ST_BasicCombo_Desc" xml:space="preserve">
     <value>Replace Fountain with its combo chain.</value>
@@ -3057,15 +3057,15 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Nastrond Option</value>
   </data>
   <data name="DRG_ST_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
-Early Buff prepull:
+    <value>Uses the opener for your effective level, including level sync.
+Early Buff prepull at level 100:
 - Lance Charge at -2
 - Battle Litany at -2
 Without a countdown, prepull steps have no delay.
 (During a countdown only: blocks action until each prepull timing)</value>
   </data>
   <data name="DRG_ST_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="DRG_ST_RangedUptime_Desc" xml:space="preserve">
     <value>Adds Piercing Talon to the rotation when you are out of melee range.</value>
@@ -3602,8 +3602,8 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Advanced Mode - Single Target</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
-Requirements:
+    <value>Uses the opener for your effective level, including level sync.
+Level 100 requirements:
 - Over 7,000 mana
 - 2 Shadowbringer charges ready
 - Living Shadow off cooldown
@@ -3613,7 +3613,7 @@ Requirements:
 (supports TBN'ing during use or pre-pull)</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="DRK_ST_BasicCombo_Desc" xml:space="preserve">
     <value>Replace Souleater with its combo chain.</value>
@@ -4440,7 +4440,7 @@ These features are ideal for users who want to fully customize their rotation.</
     <value>No Mercy Option</value>
   </data>
   <data name="GNB_ST_Opener_Desc" xml:space="preserve">
-    <value>Add openers into the rotation based on Skill Speed and current Level, starting at Lv90.</value>
+    <value>Uses a level 70 or 80 opener. At level 90 and above, the opener also depends on Skill Speed.</value>
   </data>
   <data name="GNB_ST_Opener_Name" xml:space="preserve">
     <value>Balance Openers</value>
@@ -4752,7 +4752,7 @@ Double Check / Checkmate option</value>
     <value>Head Graze Option</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at lvl 90/100.
+    <value>Uses the opener for your effective level, including level sync.
 Prepull:
 - Reassemble at -5
 - Potion at -2
@@ -4760,7 +4760,7 @@ Without a countdown, prepull steps have no delay.
 (During a countdown only: blocks action until each prepull timing)</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 90/100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="MCH_ST_Opener_BlockEarly_Desc" xml:space="preserve">
     <value>When not in combat will change to Savage Blade to wait for a countdown to appear.
@@ -5082,7 +5082,7 @@ will use it only under RoF when unlocked.</value>
     <value>Steeled / Forbidden Meditation Option</value>
   </data>
   <data name="MNK_STUseOpener_Desc" xml:space="preserve">
-    <value>Adds the selected Balance opener at lvl 90/100.
+    <value>Uses the level 70 or 80 opener, or the selected opener at level 90/100.
 Prepull:
 - Meditation at -8
 - Form Shift at -5
@@ -5481,8 +5481,8 @@ Jin = Doton </value>
     <value>Assassinate/Dream Within a Dream Option</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
-Requirements:
+    <value>Uses the opener for your effective level, including level sync.
+Level 100 requirements:
 - 2 mudra charges ready
 - Dokumori off cooldown.
 - Kunai's Bane off cooldown.
@@ -5493,7 +5493,7 @@ Requirements:
 - Kassatsu off cooldown.</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="NIN_ST_AdvancedMode_Bhavacakra_Desc" xml:space="preserve">
     <value>Adds Bhavacakra to Advanced Mode.</value>
@@ -6047,10 +6047,10 @@ Spreads it with Tempera Grassa if enough party members are in range. More than 7
     <value>Weapon Motif Option</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 90/100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Name" xml:space="preserve">
-    <value>Balance Opener (Level 90/100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="PCT_ST_SimpleMode_Desc" xml:space="preserve">
     <value>Replaces Fire in Red with a full one-button single target rotation.
@@ -7355,10 +7355,10 @@ NOTE: Will not use unless there is a target within range to prevent waste</value
     <value>Atonement Option</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BladeOfHonor_Desc" xml:space="preserve">
     <value>Adds Blade of Honor to Advanced Mode.
@@ -7727,12 +7727,12 @@ To start the melee combo, you must be within melee range.</value>
     <value>Vice Of Thorns Option</value>
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
-Ensure your opener timeout setting is higher than your Veraero III cast time!!!
+    <value>Uses the opener for your effective level, including level sync.
+Set the opener timeout longer than the first spell’s cast time.
 **Standard Opener must move into melee range to use Corps/Engagement**</value>
   </data>
   <data name="RDM_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="RDM_CorpsDisplacement_Desc" xml:space="preserve">
     <value>Replace Displacement with Corps-a-corps when out of range.</value>
@@ -8434,14 +8434,14 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Lemure's Slice Option</value>
   </data>
   <data name="RPR_ST_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 90/100.
+    <value>Uses the opener for your effective level, including level sync.
 Standard opener prepull:
 - Harpe at -1 (skipped in melee)
 Without a countdown, prepull steps have no delay.
 (During a countdown only: blocks action until each prepull timing)</value>
   </data>
   <data name="RPR_ST_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 90/100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="RPR_ST_Perfectio_Desc" xml:space="preserve">
     <value>Adds Perfectio to the rotation.</value>
@@ -9399,10 +9399,10 @@ This is the ideal option for newcomers to the job. Particularly with autorotatio
     <value>Aetherflow Weave Option</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="SCH_ST_ADV_DPS_BanefulImpact_Desc" xml:space="preserve">
     <value>Adds Baneful Impact when available.</value>
@@ -9966,8 +9966,8 @@ This is the ideal option for newcomers to the job. Particularly with autorotatio
     <value>Advanced DPS Mode - Single Target</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 92.
-Prepull:
+    <value>Uses the opener for your effective level, including level sync.
+Prepull at level 92 and above:
 - Eukrasia at -5 (skipped if already up)
 - Potion at -2
 - Toxikon or Pneuma at -1 (selected opener)
@@ -9975,7 +9975,7 @@ Without a countdown, prepull steps have no delay.
 (During a countdown only: holds as Savage Blade until each prepull timing)</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 92)</value>
+    <value>Balance Opener (Level 70/80/90/92+)</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Phlegma_Desc" xml:space="preserve">
     <value>Use Phlegma if available and within range.</value>
@@ -10393,10 +10393,10 @@ Egi abilities will appear on their respective Egi summon ability, as well as Tit
     <value>Addle Raidwide Option</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_DemiEgiMenu_SwiftcastEgi_Desc" xml:space="preserve">
     <value>Uses Swiftcast during the selected Egi summon.</value>
@@ -10916,11 +10916,11 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Legacy weaves</value>
   </data>
   <data name="VPR_ST_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.
- First Vicewinder is ALWAYS FLANK FIRST.</value>
+    <value>Uses the opener for your effective level, including level sync.
+At level 100, the first Vicewinder combo always starts on the flank.</value>
   </data>
   <data name="VPR_ST_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="VPR_ST_RangedUptime_Desc" xml:space="preserve">
     <value>Adds Writhing Snap to the rotation when you are out of melee range.
@@ -11513,10 +11513,10 @@ These features are ideal if you want to customize the rotation.</value>
     <value>Advanced Mode - Single Target</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener at level 100.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 100)</value>
+    <value>Balance Opener (Level 70/80/90/100)</value>
   </data>
   <data name="WAR_ST_FellCleave_Desc" xml:space="preserve">
     <value>Adds Inner Beast / Fell Cleave into the rotation.
@@ -12115,10 +12115,10 @@ Solace can be Retargeted with the Retargeting Features below.</value>
     <value>Advanced DPS Mode - Single Target</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Desc" xml:space="preserve">
-    <value>Adds the Balance opener from level 92 onwards.</value>
+    <value>Uses the opener for your effective level, including level sync.</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Name" xml:space="preserve">
-    <value>Balance Opener (Level 92)</value>
+    <value>Balance Opener (Level 70/80/90/92+)</value>
   </data>
   <data name="WHM_ST_MainCombo_PresenceOfMind_Desc" xml:space="preserve">
     <value>Adds Presence of Mind to the single target combo.</value>

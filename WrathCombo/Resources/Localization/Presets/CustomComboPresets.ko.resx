@@ -1193,10 +1193,10 @@
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="AST_ST_DPS_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (레벨 92 이상 필요)</value>
+    <value>Balance 오프너 (레벨 70/80/90/92+)</value>
   </data>
   <data name="AST_ST_DPS_Opener_Desc" xml:space="preserve">
-    <value>레벨 92부터 사용 가능한 The Balance 오프너를 사용합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="AST_ST_DPS_CombustUptime_Name" xml:space="preserve">
     <value>컴버스 지속시간 옵션</value>
@@ -1700,10 +1700,10 @@
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="BLM_ST_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="BLM_ST_Opener_Desc" xml:space="preserve">
-    <value>100레벨 정석 Balance 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="BLM_ST_Transpose_Name" xml:space="preserve">
     <value>속성 전환 옵션</value>
@@ -2140,10 +2140,10 @@
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨 필요)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Desc" xml:space="preserve">
-    <value>100레벨 전용 Balance 오프너를 사용합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="BRD_Adv_Song_Name" xml:space="preserve">
     <value>음유시인 노래 옵션</value>
@@ -2448,10 +2448,10 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balance 오프너 (100레벨)</value>
+    <value>The Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>100레벨 기준 Balance 표준 오프너를 사용합니다.
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
 필수 조건:
 - 정석 무도 사용 가능
 - 기교 무도 사용 가능
@@ -2885,11 +2885,11 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balance 오프너 (100레벨)</value>
+    <value>The Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>100레벨 기준 Balance 표준 오프너를 추가합니다.
-필수 조건:
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
+100레벨 필수 조건:
 - MP 7,000 이상
 - 칠흑 도래 2회 충전 완료
 - 환영 구현 사용 가능
@@ -3433,10 +3433,10 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="DRG_ST_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="DRG_ST_Opener_Desc" xml:space="preserve">
-    <value>100레벨 Balance 오프너를 딜사이클에 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="DRG_ST_Buffs_Name" xml:space="preserve">
     <value>버프 옵션</value>
@@ -3711,7 +3711,7 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
     <value>Balance 오프너</value>
   </data>
   <data name="GNB_ST_Opener_Desc" xml:space="preserve">
-    <value>90레벨부터 현재 레벨과 기술 시전 속도(기시속)에 맞는 최적의 오프너를 딜사이클에 추가합니다.</value>
+    <value>70/80레벨에서는 레벨에 맞는 오프너를 사용합니다. 90레벨부터는 기술 시전 속도도 고려합니다.</value>
   </data>
   <data name="GNB_ST_NoMercy_Name" xml:space="preserve">
     <value>무자비 옵션</value>
@@ -4301,10 +4301,10 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 사용자의 취향에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Name" xml:space="preserve">
-    <value>The Balance 오프너 (90/100레벨)</value>
+    <value>The Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Desc" xml:space="preserve">
-    <value>90/100레벨 기준 Balance 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="MCH_ST_Adv_Stabilizer_Name" xml:space="preserve">
     <value>열기 조절 옵션</value>
@@ -4593,7 +4593,7 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
     <value>오프너 옵션</value>
   </data>
   <data name="MNK_STUseOpener_Desc" xml:space="preserve">
-    <value>90/100레벨 기준 Balance 오프너를 사용합니다.</value>
+    <value>70/80레벨에서는 레벨에 맞는 오프너를, 90/100레벨에서는 선택한 오프너를 사용합니다.</value>
   </data>
   <data name="MNK_STUseBuffs_Name" xml:space="preserve">
     <value>버프 기술 옵션</value>
@@ -4824,11 +4824,11 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클 구성을 세부적으로 사용자화하고 싶을 때 적합합니다.</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>The Balance 오프너 (100레벨)</value>
+    <value>The Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>100레벨 기준 The Balance 최적화 오프너를 사용합니다.
-준비물:
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
+100레벨 필수 조건:
 - 인술 2회 충전 완료
 - 도쿠모리 재사용 가능
 - 백뢰총 재사용 가능
@@ -5176,10 +5176,10 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Name" xml:space="preserve">
-    <value>Balance 오프너 (90/100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Desc" xml:space="preserve">
-    <value>90/100레벨 기준 Balance 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="PCT_ST_AdvancedMode_SubtractivePalette_Name" xml:space="preserve">
     <value>색빼기 기능</value>
@@ -5533,10 +5533,10 @@ Balance에서 권장하는 방식이지만, 글쿨 밀림(Drift)이 발생할 �
 딜사이클을 세부적으로 사용자화하고 싶을 때 적합합니다.</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>100레벨 기준 Balance 최적화 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="PLD_ST_Interrupt_Name" xml:space="preserve">
     <value>차단 기술 옵션</value>
@@ -6067,10 +6067,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
 딜사이클을 세부적으로 사용자화하고 싶을 때 적합합니다.</value>
   </data>
   <data name="RPR_ST_Opener_Name" xml:space="preserve">
-    <value>The Balance 오프너 (90/100레벨)</value>
+    <value>The Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="RPR_ST_Opener_Desc" xml:space="preserve">
-    <value>90/100레벨 기준 Balance 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="RPR_ST_ArcaneCircle_Name" xml:space="preserve">
     <value>신비의 원 옵션</value>
@@ -6431,11 +6431,11 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="RDM_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
-    <value>100레벨 기준 Balance 최적화 오프너를 추가합니다.
-오프너 제한 시간 설정이 '버에어로가' 시전 시간보다 길어야 합니다!
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
+오프너 제한 시간을 첫 주문의 시전 시간보다 길게 설정하세요.
 **표준 오프너는 코르 아 코르/앙가주망 사용을 위해 근접 범위로 이동해야 합니다.**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">
@@ -6905,10 +6905,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
     <value>'도시스/2/3'에 다양한 부가 옵션을 추가합니다.</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (92레벨)</value>
+    <value>Balance 오프너 (70/80/90/92+레벨)</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Desc" xml:space="preserve">
-    <value>92레벨 이후부터 최적화된 오프너를 사용합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="SGE_ST_Adv_DPS_EDosis_Name" xml:space="preserve">
     <value>정상건강: 도시스 옵션</value>
@@ -7816,10 +7816,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
     <value>루인/기염법을 아래의 옵션들이 적용된 최적화 기술로 대체합니다.</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Desc" xml:space="preserve">
-    <value>100레벨 Balance 오프너를 수행합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Bio_Name" xml:space="preserve">
     <value>바이오 / 고독법 옵션</value>
@@ -8275,10 +8275,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
 딜사이클을 사용자의 취향에 맞게 세부 조정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Desc" xml:space="preserve">
-    <value>100레벨 기준 'The Balance' 커뮤니티 추천 오프너 로직을 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_DemiSummons_Name" xml:space="preserve">
     <value>데미 소환수 콤보 옵션</value>
@@ -8615,11 +8615,11 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
 딜사이클을 사용자의 입맛에 맞게 세부 조정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="VPR_ST_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="VPR_ST_Opener_Desc" xml:space="preserve">
-    <value>100레벨 기준 'The Balance' 커뮤니티 추천 오프너를 사용합니다.
-첫 '뱀 하나: 분쇄' 연계 시 반드시 '측면' 방향 기술을 우선적으로 사용합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
+100레벨에서는 첫 '뱀 하나: 분쇄' 연계 시 반드시 '측면' 방향 기술을 우선적으로 사용합니다.</value>
   </data>
   <data name="VPR_ST_SerpentsIre_Name" xml:space="preserve">
     <value>뱀의 영기 옵션</value>
@@ -8887,10 +8887,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
 딜사이클을 사용자에 맞게 세부 설정하고 싶을 때 적합합니다.</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>Balance 오프너 (100레벨)</value>
+    <value>Balance 오프너 (70/80/90/100레벨)</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>100레벨 기준 Balance 오프너 기능을 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="WAR_ST_StormsEye_Name" xml:space="preserve">
     <value>폭풍의 눈 옵션</value>
@@ -9406,10 +9406,10 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
     <value>글레어/스톤/에어로/디아에 재사용 대기시간 및 주문 기능을 모아놓았습니다.</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Name" xml:space="preserve">
-    <value>Balance 오프너 (92레벨)</value>
+    <value>Balance 오프너 (70/80/90/92+레벨)</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Desc" xml:space="preserve">
-    <value>92레벨 이상부터 Balance(밸런스) 오프너를 추가합니다.</value>
+    <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.</value>
   </data>
   <data name="WHM_ST_MainCombo_Move_DoT_Name" xml:space="preserve">
     <value>이동 중 도트 옵션</value>

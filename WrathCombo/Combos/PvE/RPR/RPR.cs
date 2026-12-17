@@ -160,13 +160,18 @@ internal partial class RPR : Melee
     {
         protected internal override Preset Preset => Preset.RPR_ST_AdvancedMode;
 
+        private static bool UseAdvancedGibbetGallows(ref uint actionID) =>
+            UseGibbetGallows(ref actionID, RPR_Positional,
+                false,
+                IsEnabled(Preset.RPR_ST_TrueNorthDynamic),
+                RPR_ManualTN,
+                RPR_ST_TrueNorthDynamicHoldCharge);
+
         protected override uint Invoke(uint actionID)
         {
             if (!CustomActionHelper.OneButtonRotationChecker(actionID, CustomActionType.SingleTargetDPS, Slice)) return actionID;
 
             ReportRPRPositionalHints();
-
-            int positionalChoice = RPR_Positional;
 
             if (IsEnabled(Preset.RPR_ST_SoulSow) &&
                 ActionLearned(Soulsow) &&
@@ -174,8 +179,13 @@ internal partial class RPR : Melee
                 return Soulsow;
 
             if (IsEnabled(Preset.RPR_ST_Opener) &&
-                Opener().FullOpener(ref actionID) && HasBattleTarget())
+                Opener() is var opener && opener.FullOpener(ref actionID) && HasBattleTarget())
+            {
+                if (opener is RPRSyncedOpener && actionID is Gibbet or Gallows)
+                    UseAdvancedGibbetGallows(ref actionID);
+
                 return actionID;
+            }
 
             if (!LocalPlayer.HasStatus(Buffs.Executioner) &&
                 !LocalPlayer.HasStatus(Buffs.SoulReaver) &&
@@ -254,11 +264,7 @@ internal partial class RPR : Melee
             //Gibbet/Gallows
             if (IsEnabled(Preset.RPR_ST_GibbetGallows) &&
                 UseGibbetGallowsGCD(enshroudEnabled: IsEnabled(Preset.RPR_ST_Enshroud)) &&
-                UseGibbetGallows(ref actionID, positionalChoice,
-                    false,
-                    IsEnabled(Preset.RPR_ST_TrueNorthDynamic),
-                    RPR_ManualTN,
-                    RPR_ST_TrueNorthDynamicHoldCharge))
+                UseAdvancedGibbetGallows(ref actionID))
                 return actionID;
 
             if (IsEnabled(Preset.RPR_ST_PlentifulHarvest) &&

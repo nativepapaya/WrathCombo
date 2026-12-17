@@ -105,10 +105,26 @@ internal partial class DNC : PhysicalRanged
 
             #region Opener
 
-            // Opener
-            if (IsEnabled(Preset.DNC_ST_BalanceOpener) &&
-                Opener().FullOpener(ref actionID))
-                return actionID;
+            if (IsEnabled(Preset.DNC_ST_BalanceOpener))
+            {
+                var opener = Opener();
+                if (opener.FullOpener(ref actionID))
+                {
+                    if (opener is DNCSyncedOpener &&
+                        actionID is Cascade or Fountain or ReverseCascade or Fountainfall or SaberDance or StarfallDance &&
+                        CanWeave())
+                    {
+                        if (LocalPlayer.HasStatus(Buffs.ThreeFoldFanDance))
+                            return FanDance3;
+                        if (opener.MinOpenerLevel == 90 && LocalPlayer.HasStatus(Buffs.FourFoldFanDance))
+                            return FanDance4;
+                        if (Gauge.Feathers > 0)
+                            return FanDance1;
+                    }
+
+                    return actionID;
+                }
+            }
 
             #endregion
 

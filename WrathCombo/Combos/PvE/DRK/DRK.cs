@@ -1,6 +1,7 @@
 #region
 
 using Dalamud.Game.ClientState.Objects.Types;
+using WrathCombo.Combos.PvE.Enums;
 using WrathCombo.Core;
 using WrathCombo.CustomComboNS;
 using WrathCombo.Data;
@@ -74,26 +75,16 @@ internal partial class DRK : Tank
             _ = IsBursting;
             
             // Opener
-            if (IsEnabled(Preset.DRK_ST_BalanceOpener) &&
-                Opener().FullOpener(ref actionID))
-            {
-                handleEdgeCasts(Opener().CurrentOpenerAction, ref actionID,
-                [
-                    ScarletDelirium,
-                    Comeuppance,
-                    Torcleaver,
-                    Bloodspiller,
-                ]);
-                return actionID;
-            }
+            var opener = IsEnabled(Preset.DRK_ST_BalanceOpener) ? Opener() : null;
+            if (opener != null && opener.FullOpener(ref actionID))
+                return WeaveOpenerEdge(actionID);
 
             if (ContentSpecificActions.TryGet(ref actionID, out uint contentAction))
                 return contentAction;
 
             // Unmend Option for Pulling
             var skipBecauseOpener =
-                IsEnabled(Preset.DRK_ST_BalanceOpener) &&
-                Opener().HasCooldowns() &&
+                opener?.CurrentState is OpenerState.OpenerReady or OpenerState.InOpener &&
                 NumberOfObjectsInRange<SelfCircle>(20) < 2; // don't skip if add-pulling
             if (IsEnabled(Preset.DRK_ST_RangedUptime) &&
                 ActionReady(Unmend) &&

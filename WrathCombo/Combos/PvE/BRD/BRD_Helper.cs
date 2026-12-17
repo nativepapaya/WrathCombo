@@ -790,12 +790,19 @@ internal partial class BRD
     #endregion
 
     #region Openers
+    private static readonly BRDSyncedOpener Lvl70 = new(70);
+    private static readonly BRDSyncedOpener Lvl80 = new(80);
+    private static readonly BRDSyncedOpener Lvl90 = new(90);
     public static BRDStandard Opener1 = new();
     public static BRDAdjusted Opener2 = new();
     public static BRDComfy Opener3 = new();
     public static BRDEarly Opener4 = new();
     internal static WrathOpener Opener()
     {
+        if (Lvl70.LevelChecked) return Lvl70;
+        if (Lvl80.LevelChecked) return Lvl80;
+        if (Lvl90.LevelChecked) return Lvl90;
+
         if (IsEnabled(Preset.BRD_ST_AdvMode))
         {
             if (BRD_Adv_Opener_Selection == 0 && Opener1.LevelChecked) return Opener1;
@@ -818,7 +825,7 @@ internal partial class BRD
         public override bool HasCooldowns() =>
             IsOffCooldown(WanderersMinuet) &&
             IsOffCooldown(BattleVoice) &&
-            IsOffCooldown(RadiantFinale) &&
+            (MinOpenerLevel < 90 || IsOffCooldown(RadiantFinale)) &&
             IsOffCooldown(RagingStrikes) &&
             IsOffCooldown(Barrage) &&
             IsOffCooldown(Sidewinder);
@@ -834,6 +841,45 @@ internal partial class BRD
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
             ([1], () => CountdownActive || InCombat() || !BRD_Opener_PrepullBlock),
+        ];
+    }
+
+    private sealed class BRDSyncedOpener(int level) : BRDOpenerBase
+    {
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
+
+        public override bool HasCooldowns() =>
+            base.HasCooldowns() &&
+            IsOffCooldown(EmpyrealArrow) &&
+            BloodletterCharges == (level == 90 ? 3u : 2u);
+
+        private static uint SyncedShot() => RefulgentArrowOr(OriginalHook(HeavyShot));
+
+        public override List<int> DelayedWeaveSteps { get; set; } = [7];
+
+        public override List<Func<uint>> OpenerActions { get; set; } =
+        [
+            () => All.Cease, // 1
+            () => Stormbite, // 2
+            () => WanderersMinuet, // 3: grants the opening Coda at 90
+            () => EmpyrealArrow, // 4
+            () => CausticBite, // 5
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
+            () => BattleVoice, // 7
+            SyncedShot, // 8
+            () => level == 90 ? RadiantFinale : RagingStrikes, // 9
+            () => level == 90 ? RagingStrikes : Bloodletter, // 10
+            SyncedShot, // 11
+            () => Barrage, // 12
+            () => RefulgentArrow, // 13: guaranteed by Barrage
+            () => Sidewinder, // 14
+            SyncedShot, // 15
+            SyncedShot, // 16
+            SyncedShot, // 17
+            () => EmpyrealArrow, // 18
+            SyncedShot, // 19
+            () => IronJaws // 20: refresh both bites before the buffs fall off
         ];
     }
 

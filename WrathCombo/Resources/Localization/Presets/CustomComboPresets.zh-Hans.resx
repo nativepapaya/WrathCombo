@@ -1195,10 +1195,10 @@
     <value>将“凶星”或“烧灼”替换为下方选项</value>
   </data>
   <data name="AST_ST_DPS_Opener_Name" xml:space="preserve">
-    <value>太阳神之衡起手（92级）</value>
+    <value>太阳神之衡起手（70/80/90/92+级）</value>
   </data>
   <data name="AST_ST_DPS_Opener_Desc" xml:space="preserve">
-    <value>从92级起加入“太阳神之衡”起手。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="AST_ST_DPS_CombustUptime_Name" xml:space="preserve">
     <value>烧灼覆盖</value>
@@ -1702,10 +1702,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="BLM_ST_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手（100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="BLM_ST_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="BLM_ST_Transpose_Name" xml:space="preserve">
     <value>星灵移位选项</value>
@@ -2143,10 +2143,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Name" xml:space="preserve">
-    <value>「Balance」起手（100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="BRD_ST_Adv_Balance_Standard_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="BRD_Adv_Song_Name" xml:space="preserve">
     <value>吟游诗人歌曲</value>
@@ -2453,10 +2453,10 @@
 如果你想自定义循环，此模式更合适。</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>「Balance」起手（100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="DNC_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手。
+    <value>根据当前有效等级（包括等级同步）选择起手循环。
 要求：
 - 标准舞步可用
 - 技巧舞步可用
@@ -2907,11 +2907,11 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>「Balance」起手（100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="DRK_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手。
-要求：
+    <value>根据当前有效等级（包括等级同步）选择起手循环。
+100 级要求：
 - 法力值高于 7000
 - “暗影使者”有 2 层可用
 - “掠影示现”冷却完毕
@@ -3463,10 +3463,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="DRG_ST_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手（100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="DRG_ST_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="DRG_ST_Buffs_Name" xml:space="preserve">
     <value>增益</value>
@@ -3741,7 +3741,7 @@
     <value>「Balance」起手</value>
   </data>
   <data name="GNB_ST_Opener_Desc" xml:space="preserve">
-    <value>从 90 级开始，根据技速与当前等级将起手循环加入循环。</value>
+    <value>70/80 级时按当前等级选择起手。90 级及以上还会考虑技速。</value>
   </data>
   <data name="GNB_ST_NoMercy_Name" xml:space="preserve">
     <value>无情</value>
@@ -4333,10 +4333,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手（90/100级）</value>
+    <value>「Balance」起手（70/80/90/100级）</value>
   </data>
   <data name="MCH_ST_Adv_Opener_Desc" xml:space="preserve">
-    <value>在 90/100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="MCH_ST_Adv_Stabilizer_Name" xml:space="preserve">
     <value>枪管加热</value>
@@ -4627,7 +4627,7 @@
     <value>起手循环</value>
   </data>
   <data name="MNK_STUseOpener_Desc" xml:space="preserve">
-    <value>在 90/100 级时加入所选「Balance」起手循环。</value>
+    <value>70/80 级时按当前等级使用起手，90/100 级时使用所选起手。</value>
   </data>
   <data name="MNK_STUseBuffs_Name" xml:space="preserve">
     <value>增益</value>
@@ -4858,11 +4858,11 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="NIN_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。
-要求：
+    <value>根据当前有效等级（包括等级同步）选择起手循环。
+100 级要求：
 - 2 层印可用
 - “介毒之术”冷却完毕
 - “百雷铳”冷却完毕
@@ -5212,10 +5212,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Name" xml:space="preserve">
-    <value>「Balance」起手循环（90/100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="PCT_ST_Advanced_Openers_Desc" xml:space="preserve">
-    <value>在 90/100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="PCT_ST_AdvancedMode_SubtractivePalette_Name" xml:space="preserve">
     <value>减色混合功能</value>
@@ -5569,10 +5569,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="PLD_ST_AdvancedMode_BalanceOpener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="PLD_ST_Interrupt_Name" xml:space="preserve">
     <value>打断</value>
@@ -6115,10 +6115,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="RPR_ST_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（90/100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="RPR_ST_Opener_Desc" xml:space="preserve">
-    <value>在 90/100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="RPR_ST_ArcaneCircle_Name" xml:space="preserve">
     <value>神秘环</value>
@@ -6479,11 +6479,11 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="RDM_Balance_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。
-请确保开场超时设置高于“赤暴风”咏唱时间！！！
+    <value>根据当前有效等级（包括等级同步）选择起手循环。
+请将起手超时时间设为长于第一个魔法的咏唱时间。
 **标准开场必须进入近战范围才能使用“短兵相接/交剑”**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">
@@ -6956,10 +6956,10 @@
     <value>为“注药 I/II/III”加入多种功能选项。</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（92级）</value>
+    <value>「Balance」起手循环（70/80/90/92+级）</value>
   </data>
   <data name="SGE_ST_Adv_DPS_Opener_Desc" xml:space="preserve">
-    <value>从 92 级开始使用「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="SGE_ST_Adv_DPS_EDosis_Name" xml:space="preserve">
     <value>均衡注药</value>
@@ -7868,10 +7868,10 @@
     <value>将“毁灭/气炎法系”替换为下方选项。</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Balance_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="SCH_ST_ADV_DPS_Bio_Name" xml:space="preserve">
     <value>毒菌/蛊毒法</value>
@@ -8336,10 +8336,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_Balance_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="SMN_ST_Advanced_Combo_DemiSummons_Name" xml:space="preserve">
     <value>亚灵神召唤连击</value>
@@ -8683,11 +8683,11 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="VPR_ST_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="VPR_ST_Opener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。
-第一次“强碎灵蛇”始终先打侧面。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。
+100 级时，第一次“强碎灵蛇”始终先打侧面。</value>
   </data>
   <data name="VPR_ST_SerpentsIre_Name" xml:space="preserve">
     <value>蛇灵气</value>
@@ -8955,10 +8955,10 @@
 如果你想自定义循环，这些功能会更合适。</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（100级）</value>
+    <value>「Balance」起手循环（70/80/90/100级）</value>
   </data>
   <data name="WAR_ST_BalanceOpener_Desc" xml:space="preserve">
-    <value>在 100 级时加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="WAR_ST_StormsEye_Name" xml:space="preserve">
     <value>暴风碎</value>
@@ -9474,10 +9474,10 @@
     <value>“闪耀系/飞石系/疾风系/天辉”相关冷却与法术功能集合。</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Name" xml:space="preserve">
-    <value>「Balance」起手循环（92级）</value>
+    <value>「Balance」起手循环（70/80/90/92+级）</value>
   </data>
   <data name="WHM_ST_MainCombo_Opener_Desc" xml:space="preserve">
-    <value>从 92 级开始加入「Balance」起手循环。</value>
+    <value>根据当前有效等级（包括等级同步）选择起手循环。</value>
   </data>
   <data name="WHM_ST_MainCombo_Move_DoT_Name" xml:space="preserve">
     <value>移动 DoT</value>
