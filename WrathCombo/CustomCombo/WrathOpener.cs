@@ -210,6 +210,11 @@ public abstract class WrathOpener
             return false;
         }
 
+        // Casted actions advance on send. Until that spell lands, its cast time
+        // isn't an idle gap before the next step.
+        bool castingPrevious = OpenerStep > 1 && LocalPlayer is { IsCasting: true } caster &&
+                               caster.CastActionId == PreviousOpenerAction;
+
         // A skipped step must not hand the button back to the normal rotation,
         // especially before a countdown hold or between combo actions.
         while (OpenerStep <= OpenerActions.Count)
@@ -265,7 +270,7 @@ public abstract class WrathOpener
                     return false;
                 }
 
-                if (!prevStepSkipping)
+                if (!prevStepSkipping && !castingPrevious)
                 {
                     bool delay = PrepullDelays.FindFirst(x => x.Steps.Any(y => y == DelayedStep && y == OpenerStep), out var hold);
                     if ((!delay && ActionWatching.TimeSinceLastAction.TotalSeconds >= Service.Configuration.OpenerTimeout) || (delay && (DateTime.Now - DelayedAt).TotalSeconds > DelayedSecs + Service.Configuration.OpenerTimeout))
@@ -298,7 +303,7 @@ public abstract class WrathOpener
                 return true;
             }
 
-            if (OpenerStep > 1 && OpenerStep < OpenerActions.Count &&
+            if (!castingPrevious && OpenerStep > 1 && OpenerStep < OpenerActions.Count &&
                 ActionWatching.TimeSinceLastAction.TotalSeconds > Service.Configuration.OpenerTimeout &&
                 !SkipSteps.Any(x => Array.IndexOf(x.Steps, OpenerStep) >= 0) &&
                 ActionWatching.TimeSinceLastAction.TotalSeconds > Math.Max(GCDTotal, Player.Object.TotalCastTime + 0.2f) &&

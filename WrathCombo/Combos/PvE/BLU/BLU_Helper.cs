@@ -561,8 +561,19 @@ internal partial class BLU
             ([4], () => !BLU_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining))
         ];
 
+        // Moon Flute locks out spells afterwards. Don't start a buff-only burst
+        // when the equipped spellbook has no attacks for the selected route.
         public override bool HasCooldowns() =>
-            ActionReady(MoonFlute);
+            ActionReady(MoonFlute) &&
+            (IsSpellActive(TripleTrident) || IsSpellActive(Nightbloom) ||
+             IsSpellActive(FeatherRain) || IsSpellActive(SeaShanty) ||
+             IsSpellActive(ShockStrike) || IsSpellActive(BeingMortal) ||
+             IsSpellActive(Surpanakha) || IsSpellActive(PhantomFlurry) ||
+             (!BLU_ManualJKick && IsSpellActive(JKick)) ||
+             (IsSpellActive(MatraMagic) && HasDPSMimicry) ||
+             (this is BLUMoonFluteDoTOpener
+                 ? IsSpellActive(BreathOfMagic) || IsSpellActive(MortalFlame)
+                 : IsSpellActive(WingedReprobation)));
     }
 
     internal class BLUMoonFluteOpener : BLUOpenerBase

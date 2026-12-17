@@ -908,27 +908,28 @@ internal partial class RPR
             () => Harpe, // 3
             () => ShadowOfDeath, // 4
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 5
-            () => ArcaneCircle, // 6
-            () => SoulSlice, // 7
-            () => SoulSlice, // 8
-            () => PlentifulHarvest, // 9
-            () => Enshroud, // 10
-            () => VoidReaping, // 11
-            () => CrossReaping, // 12
-            () => LemuresSlice, // 13
+            () => SoulSlice, // 6
+            () => ArcaneCircle, // 7
+            () => Gluttony, // 8
+            () => GibbetOrGallowsRear, // 9
+            () => GallowsOrGibbet, // 10
+            // Keep Harvest Moon in party buffs while Bloodsown Circle expires.
+            () => HarvestMoon, // 11
+            () => PlentifulHarvest, // 12
+            () => Enshroud, // 13
             () => VoidReaping, // 14
             () => CrossReaping, // 15
             () => LemuresSlice, // 16
-            () => Communio, // 17
-            () => HarvestMoon, // 18
-            () => Gluttony, // 19
-            () => GibbetOrGallowsRear, // 20
-            () => GallowsOrGibbet, // 21
+            () => VoidReaping, // 17
+            () => CrossReaping, // 18
+            () => LemuresSlice, // 19
+            () => Communio, // 20
+            () => SoulSlice, // 21
             () => UnveiledGibbetOrGallows, // 22
             () => GibbetOrGallows // 23
         ];
 
-        public override List<int> DelayedWeaveSteps { get; set; } = [4];
+        public override List<int> DelayedWeaveSteps { get; set; } = [5];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [

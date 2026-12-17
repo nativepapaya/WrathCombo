@@ -6435,7 +6435,6 @@ GCD를 소모하며 기절 면역 적에게 무의미할 수 있습니다.
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
     <value>레벨 조율을 반영한 현재 레벨에 맞는 오프너를 사용합니다.
-오프너 제한 시간을 첫 주문의 시전 시간보다 길게 설정하세요.
 **표준 오프너는 코르 아 코르/앙가주망 사용을 위해 근접 범위로 이동해야 합니다.**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">

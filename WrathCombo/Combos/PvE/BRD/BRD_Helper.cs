@@ -808,12 +808,12 @@ internal partial class BRD
             if (BRD_Adv_Opener_Selection == 0 && Opener1.LevelChecked) return Opener1;
             if (BRD_Adv_Opener_Selection == 1 && Opener2.LevelChecked) return Opener2;
             if (BRD_Adv_Opener_Selection == 2 && Opener3.LevelChecked) return Opener3;
-            if (BRD_Adv_Opener_Selection == 3 && Opener3.LevelChecked) return Opener4;
+            if (BRD_Adv_Opener_Selection == 3 && Opener4.LevelChecked) return Opener4;
         }
         return Opener1.LevelChecked ? Opener1 : WrathOpener.Dummy;
     }
 
-    internal abstract class BRDOpenerBase : WrathOpener
+    internal abstract class BRDOpenerBase(bool prepot = false) : WrathOpener
     {
         public override int MinOpenerLevel => 100;
         public override int MaxOpenerLevel => 109;
@@ -824,6 +824,7 @@ internal partial class BRD
         internal override bool IncludePot => BRD_Opener_Potion;
         public override bool HasCooldowns() =>
             IsOffCooldown(WanderersMinuet) &&
+            IsOffCooldown(EmpyrealArrow) &&
             IsOffCooldown(BattleVoice) &&
             (MinOpenerLevel < 90 || IsOffCooldown(RadiantFinale)) &&
             IsOffCooldown(RagingStrikes) &&
@@ -833,10 +834,12 @@ internal partial class BRD
         internal static uint RefulgentArrowOr(uint fallback) =>
             HasStatusEffect(Buffs.HawksEye) ? RefulgentArrow : fallback;
 
+        private static float HoldForPull() => !BRD_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining);
+
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
-        [
-            ([2], () => !BRD_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining))
-        ];
+            prepot
+                ? [([2], () => Math.Max(0, HoldForPull() - 2)), ([3], HoldForPull)]
+                : [([2], HoldForPull)];
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
@@ -851,7 +854,6 @@ internal partial class BRD
 
         public override bool HasCooldowns() =>
             base.HasCooldowns() &&
-            IsOffCooldown(EmpyrealArrow) &&
             BloodletterCharges == (level == 90 ? 3u : 2u);
 
         private static uint SyncedShot() => RefulgentArrowOr(OriginalHook(HeavyShot));
@@ -885,30 +887,37 @@ internal partial class BRD
 
     internal class BRDStandard : BRDOpenerBase
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            () => All.Cease, // 1
-            () => Stormbite, // 2
-            () => WanderersMinuet, // 3
-            () => EmpyrealArrow, // 4
-            () => CausticBite, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
-            () => BattleVoice, // 7
-            () => RefulgentArrowOr(BurstShot), // 8
-            () => RadiantFinale, // 9
-            () => RefulgentArrowOr(RagingStrikes), // 10
-            () => BurstShot, // 11
-            () => RadiantEncore, // 12
-            () => Barrage, // 13
-            () => RefulgentArrow, // 14
-            () => Sidewinder, // 15
-            () => ResonantArrow, // 16
-            () => RefulgentArrowOr(EmpyrealArrow), // 17
-            () => RefulgentArrowOr(BurstShot), // 18
-            () => BurstShot, // 19
-            () => RefulgentArrowOr(IronJaws), // 20
-            () => BurstShot // 21
-        ];
+        public override List<Func<uint>> OpenerActions { get; set; }
+
+        public BRDStandard()
+        {
+            OpenerActions =
+            [
+                () => All.Cease, // 1
+                () => Stormbite, // 2
+                () => WanderersMinuet, // 3
+                () => EmpyrealArrow, // 4
+                () => CausticBite, // 5
+                () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
+                () => BattleVoice, // 7
+                () => RefulgentArrowOr(BurstShot), // 8
+                () => RadiantFinale, // 9
+                () => RagingStrikes, // 10
+                () => RefulgentArrowOr(BurstShot), // 11
+                () => RadiantEncore, // 12
+                () => Barrage, // 13
+                () => RefulgentArrow, // 14
+                () => Sidewinder, // 15
+                () => ResonantArrow, // 16
+                // On a fast GCD, weave the second Empyreal after the filler instead of clipping it.
+                () => EmpyrealCD + BaseAnimationLock < RemainingGCD ? EmpyrealArrow : RefulgentArrowOr(BurstShot), // 17
+                () => PreviousOpenerAction == EmpyrealArrow ? RefulgentArrowOr(BurstShot) : EmpyrealArrow, // 18
+                () => RefulgentArrowOr(BurstShot), // 19
+                () => IronJaws, // 20
+                () => RefulgentArrowOr(BurstShot) // 21
+            ];
+        }
+
         public override List<int> DelayedWeaveSteps { get; set; } =
         [
             7
@@ -946,16 +955,16 @@ internal partial class BRD
             8
         ];
     }
-    internal class BRDComfy : BRDOpenerBase
+    internal class BRDComfy() : BRDOpenerBase(prepot: true)
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
-            () => Stormbite, // 2
-            () => HeartbreakShot, // 3
-            () => WanderersMinuet, // 4
-            () => CausticBite, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 2
+            () => Stormbite, // 3
+            () => HeartbreakShot, // 4
+            () => WanderersMinuet, // 5
+            () => CausticBite, // 6
             () => EmpyrealArrow, // 7
             () => RadiantFinale, // 8
             () => RefulgentArrowOr(BurstShot), // 9
@@ -974,16 +983,16 @@ internal partial class BRD
             () => RefulgentArrowOr(BurstShot) // 22
         ];
     }
-    internal class BRDEarly : BRDOpenerBase
+    internal class BRDEarly() : BRDOpenerBase(prepot: true)
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
-            () => Stormbite, // 2
-            () => WanderersMinuet, // 3
-            () => BattleVoice, // 4
-            () => CausticBite, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 2
+            () => Stormbite, // 3
+            () => WanderersMinuet, // 4
+            () => BattleVoice, // 5
+            () => CausticBite, // 6
             () => RagingStrikes, // 7
             () => RadiantFinale, // 8
             () => RefulgentArrowOr(BurstShot), // 9

@@ -698,25 +698,30 @@ internal partial class SAM
             () => Role.TrueNorth, // 3
             () => Gekko, // 4
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 5
-            () => Ikishoten, // 6
-            () => Kasha, // 7
+            () => Kasha, // 6
+            () => Ikishoten, // 7
             () => Yukikaze, // 8
             () => MidareSetsugekka, // 9
             () => Senei, // 10
             () => KaeshiSetsugekka, // 11
             () => MeikyoShisui, // 12
             () => Gekko, // 13
-            () => Higanbana, // 14
-            () => Gekko, // 15
-            () => Kasha, // 16
-            () => Hakaze, // 17
-            () => Yukikaze, // 18
-            () => MidareSetsugekka, // 19
-            () => Shoha, // 20
-            () => KaeshiSetsugekka // 21
+            () => Shinten, // 14
+            () => Higanbana, // 15
+            () => Gekko, // 16
+            () => Kasha, // 17
+            () => Hakaze, // 18
+            () => Yukikaze, // 19
+            () => MidareSetsugekka, // 20
+            () => Shoha, // 21
+            () => KaeshiSetsugekka // 22
         ];
 
-        public SAMLvl80Opener() => SkipSteps.Add(([20], ShohaUnavailable));
+        public SAMLvl80Opener()
+        {
+            SkipSteps.Add(([14], () => !ActionReady(Shinten)));
+            SkipSteps.Add(([21], ShohaUnavailable));
+        }
 
         public override bool HasCooldowns() =>
             base.HasCooldowns() &&
@@ -736,29 +741,34 @@ internal partial class SAM
             () => Role.TrueNorth, // 3
             () => Gekko, // 4
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 5
-            () => Ikishoten, // 6
-            () => Kasha, // 7
+            () => Kasha, // 6
+            () => Ikishoten, // 7
             () => Yukikaze, // 8
             () => MidareSetsugekka, // 9
             () => Senei, // 10
             () => KaeshiSetsugekka, // 11
             () => MeikyoShisui, // 12
             () => Gekko, // 13
-            () => Higanbana, // 14
-            () => OgiNamikiri, // 15
-            () => Shoha, // 16
-            () => KaeshiNamikiri, // 17
-            () => Kasha, // 18
-            () => Gekko, // 19
-            () => Hakaze, // 20
-            () => Yukikaze, // 21
-            () => MidareSetsugekka, // 22
-            () => KaeshiSetsugekka // 23
+            () => Shinten, // 14
+            () => Higanbana, // 15
+            () => OgiNamikiri, // 16
+            () => Shoha, // 17
+            () => KaeshiNamikiri, // 18
+            () => Kasha, // 19
+            () => Gekko, // 20
+            () => Hakaze, // 21
+            () => Yukikaze, // 22
+            () => MidareSetsugekka, // 23
+            () => KaeshiSetsugekka // 24
         ];
 
-        public override List<int> AllowUpgradeSteps { get; set; } = [20];
+        public override List<int> AllowUpgradeSteps { get; set; } = [21];
 
-        public SAMLvl90Opener() => SkipSteps.Add(([16], ShohaUnavailable));
+        public SAMLvl90Opener()
+        {
+            SkipSteps.Add(([14], () => !ActionReady(Shinten)));
+            SkipSteps.Add(([17], ShohaUnavailable));
+        }
 
         public override bool HasCooldowns() =>
             base.HasCooldowns() &&

@@ -63,10 +63,8 @@ internal partial class PCT
                     DrawOpenerPotionChoice(PCT_Opener_Potion);
                     ImGuiEx.TextUnderlined("Select Opener");
                     ImGui.Spacing();
-                    DrawRadioButton(PCT_Opener_Choice, $"2nd GCD {StarryMuse.ActionName()}",
-                        "Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast.", 0, descriptionAsTooltip: true);
-                    DrawRadioButton(PCT_Opener_Choice, $"3rd GCD {StarryMuse.ActionName()}",
-                        "Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast.", 1, descriptionAsTooltip: true);
+                    DrawRadioButton(PCT_Opener_Choice, $"2nd GCD {StarryMuse.ActionName()}", "", 0);
+                    DrawRadioButton(PCT_Opener_Choice, $"3rd GCD {StarryMuse.ActionName()}", "", 1);
                     DrawOpenerPrepullBlockChoice(PCT_Opener_PrepullBlock);
                     break;
 

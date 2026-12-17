@@ -303,8 +303,7 @@ This allows you to not have to worry about small movements affecting your rotati
     <value>4</value>
   </data>
   <data name="OpenerTimeout_helpMark" xml:space="preserve">
-    <value>Controls how long of a gap with no action is allowed in an Opener, before it is considered failed and normal rotation is resumed.
-Can be necessary for some casters to increase, particularly when the first action of an Opener is a hard-cast.</value>
+    <value>How long the opener can be idle before the normal rotation resumes. Casting an opener spell does not count as idle time.</value>
   </data>
   <data name="OpenerTimeout_Name" xml:space="preserve">
     <value>Opener Failure Timeout</value>

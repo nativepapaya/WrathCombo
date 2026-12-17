@@ -518,7 +518,17 @@ internal partial class AST
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
             ([1], () => CountdownActive || InCombat() || !AST_Opener_PrepullBlock),
-            ([2], () => AST_ST_DPS_Opener_SkipStar == 1)
+            ([2], () => AST_ST_DPS_Opener_SkipStar == 1 || StarPlaced || !IsOffCooldown(EarthlyStar)),
+            ([10, 15], () => DrawnDPSCard switch
+            {
+                CardType.Balance => OriginalHook(Play1) != Balance,
+                CardType.Spear => OriginalHook(Play1) != Spear,
+                _ => true
+            }),
+            ([12], () => !HasLord),
+            ([13], () => !DrawReady),
+            // A stale hand after the first play is not a second copy of that card.
+            ([15], () => JustUsed(OriginalHook(Play1), 8f))
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
@@ -527,39 +537,21 @@ internal partial class AST
             ([3], () => !AST_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 2.1f))
         ];
 
-        public override bool HasCooldowns()
-        {
-            if (GetCooldown(EarthlyStar).CooldownElapsed >= 4f)
-                return false;
+        private static bool StarPlaced =>
+            LocalPlayer.HasStatus(Buffs.EarthlyDominance) || LocalPlayer.HasStatus(Buffs.GiantDominance) ||
+            OriginalHook(EarthlyStar) == StellarDetonation || JustUsed(EarthlyStar);
 
-            if (!ActionReady(Lightspeed))
-                return false;
+        internal static bool DrawReady =>
+            !JustUsed(AstralDraw) && !JustUsed(UmbralDraw) && ActionReady(OriginalHook(AstralDraw));
 
-            if (!ActionReady(Divination))
-                return false;
+        public override bool HasCooldowns() =>
+            ActionReady(Lightspeed) && ActionReady(Divination) &&
+            (AST_ST_DPS_Opener_SkipStar == 1 || IsOffCooldown(EarthlyStar) || StarPlaced);
 
-            if (!ActionReady(Balance))
-                return true;
-
-            if (!ActionReady(LordOfCrowns))
-                return false;
-
-            if (!ActionReady(UmbralDraw))
-                return false;
-
-            return true;
-        }
-    }
-
-    private sealed class ASTSyncedOpener : ASTOpenerBase
-    {
-        public override int MinOpenerLevel { get; }
-        public override int MaxOpenerLevel => MinOpenerLevel;
         public override List<Func<uint>> OpenerActions { get; set; }
 
-        public ASTSyncedOpener(int level, Func<uint> malefic, Func<uint> combust)
+        protected ASTOpenerBase(Func<uint> malefic, Func<uint> combust, bool includeOracle)
         {
-            MinOpenerLevel = level;
             OpenerActions =
             [
                 () => All.Cease, // 1
@@ -587,49 +579,28 @@ internal partial class AST
                 malefic // 23
             ];
 
-            // Auto-draw can leave either hand active and the next draw on cooldown.
-            SkipSteps.Add(([2], () => !IsOffCooldown(EarthlyStar)));
-            SkipSteps.Add(([10, 15], () => HasNoDPSCard));
-            SkipSteps.Add(([12, 16], () => !HasLord));
-            SkipSteps.Add(([13], () => !ActionReady(OriginalHook(AstralDraw))));
-        }
+            // With an Umbral start, Astral Draw earns a Lord. Keep Oracle in its
+            // usual weave and spend that Lord after the next GCD, not as a third weave.
+            if (includeOracle)
+            {
+                OpenerActions[15] = () => Oracle;
+                OpenerActions.Insert(17, () => LordOfCrowns);
+                SkipSteps.Add(([16], () => JustUsed(Oracle, 8f)));
+            }
 
-        public override bool HasCooldowns() =>
-            ActionReady(Lightspeed) &&
-            ActionReady(Divination) &&
-            (HasDPSCard || ActionReady(OriginalHook(AstralDraw))) &&
-            (AST_ST_DPS_Opener_SkipStar == 1 || IsOffCooldown(EarthlyStar) ||
-             LocalPlayer.HasStatus(Buffs.EarthlyDominance) || LocalPlayer.HasStatus(Buffs.GiantDominance));
+            SkipSteps.Add(([includeOracle ? 18 : 16], () => !HasLord || JustUsed(LordOfCrowns, 8f)));
+        }
     }
 
-    internal class ASTOpenerMaxLevel1 : ASTOpenerBase
+    private sealed class ASTSyncedOpener(int level, Func<uint> malefic, Func<uint> combust)
+        : ASTOpenerBase(malefic, combust, false)
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            () => All.Cease, // 1
-            () => EarthlyStar, // 2
-            () => FallMalefic, // 3
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 4
-            () => Combust3, // 5
-            () => Lightspeed, // 6
-            () => FallMalefic, // 7
-            () => FallMalefic, // 8
-            () => Divination, // 9
-            () => Balance, // 10
-            () => FallMalefic, // 11
-            () => LordOfCrowns, // 12
-            () => UmbralDraw, // 13
-            () => FallMalefic, // 14
-            () => Spear, // 15
-            () => Oracle, // 16
-            () => FallMalefic, // 17
-            () => FallMalefic, // 18
-            () => FallMalefic, // 19
-            () => FallMalefic, // 20
-            () => FallMalefic, // 21
-            () => Combust3, // 22
-            () => FallMalefic // 23
-        ];
+        public override int MinOpenerLevel => level;
+        public override int MaxOpenerLevel => level;
+    }
+
+    internal class ASTOpenerMaxLevel1() : ASTOpenerBase(() => FallMalefic, () => Combust3, true)
+    {
     }
     #endregion
 

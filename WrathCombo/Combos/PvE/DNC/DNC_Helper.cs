@@ -620,7 +620,6 @@ internal partial class DNC
         public override Preset Preset => Preset.DNC_ST_BalanceOpener;
         internal override UserData? ContentCheckConfig => DNC_ST_OpenerDifficulty;
         internal override bool IncludePot => DNC_Opener_Potion;
-        internal static uint ReverseCascadeSteps => Gauge.Esprit >= 80 ? SaberDance : ActionReady(StarfallDance) ? StarfallDance : Gauge.Esprit >= 50 ? SaberDance : ActionReady(LastDance) ? LastDance : ActionReady(Fountainfall) ? Fountainfall : ReverseCascade;
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
@@ -631,6 +630,7 @@ internal partial class DNC
             ActionReady(StandardStep) &&
             ActionReady(TechnicalStep) &&
             IsOffCooldown(Devilment) &&
+            (MinOpenerLevel == 70 || IsOffCooldown(Flourish)) &&
             !InCombat();
     }
 
@@ -738,12 +738,12 @@ internal partial class DNC
         }
 
         public override bool HasCooldowns() =>
-            (MinOpenerLevel == 70 || IsOffCooldown(Flourish)) &&
-            (countdown is SevenPlusSecondTechOpener
+            countdown is SevenPlusSecondTechOpener
                 ? LocalPlayer.HasStatus(Buffs.StandardFinish) &&
                   GetCooldownRemainingTime(StandardStep) <= 13 &&
+                  (MinOpenerLevel == 70 || IsOffCooldown(Flourish)) &&
                   ActionReady(TechnicalStep) && IsOffCooldown(Devilment) && !InCombat()
-                : base.HasCooldowns());
+                : base.HasCooldowns();
 
         private uint BurstWeaponskill()
         {
@@ -762,25 +762,85 @@ internal partial class DNC
         }
     }
 
+    private static uint DawnOrTillana() => Gauge.Esprit >= 50 ? DanceOfTheDawn : Tillana;
+
+    // Re-evaluate at each weaponskill, not when the previous action advances the opener.
+    // A Saber can move forward, but never take a slot needed for a guaranteed proc.
+    private static uint BurstSlot(int slotsLeft)
+    {
+        var esprit = Gauge.Esprit;
+        var dawn = LocalPlayer.HasStatus(Buffs.DanceOfTheDawnReady);
+        var tillana = LocalPlayer.HasStatus(Buffs.FlourishingFinish);
+        var starfall = LocalPlayer.HasStatus(Buffs.FlourishingStarfall);
+        var lastDance = LocalPlayer.HasStatus(Buffs.LastDanceReady);
+        var finishingMove = LocalPlayer.HasStatus(Buffs.FinishingMoveReady);
+        // Finishing Move itself needs a slot and grants another Last Dance.
+        var spare = slotsLeft > (dawn ? 1 : 0) + (tillana ? 1 : 0) + (starfall ? 1 : 0) +
+            (lastDance ? 1 : 0) + (finishingMove ? 2 : 0);
+
+        if (esprit > 80 && (dawn || spare))
+            return dawn ? DanceOfTheDawn : SaberDance;
+
+        // Standard Step shares this recast. Allow a small alignment hold (e.g. 0.1s
+        // at 2.40 with the 7s countdown), but fill a longer gap with real GCDs.
+        if (finishingMove && !lastDance &&
+            (GetCooldownRemainingTime(StandardStep) <= RemainingGCD + 0.2f || slotsLeft == 1))
+            return FinishingMove;
+
+        if (dawn && esprit >= 50)
+            return DanceOfTheDawn;
+
+        if (tillana)
+        {
+            // Leave room for Tillana's 50 and incoming party Esprit. If just
+            // short of a spender, use Starfall first rather than waiting for procs.
+            if (esprit >= 50 && spare)
+                return SaberDance;
+            if (esprit <= 30 || !starfall)
+                return Tillana;
+        }
+
+        if (lastDance && finishingMove)
+            return LastDance;
+
+        if (starfall)
+            return StarfallDance;
+
+        if (esprit >= 50 && spare)
+            return SaberDance;
+
+        if (lastDance)
+            return LastDance;
+
+        if (LocalPlayer.HasStatus(Buffs.FlourishingFlow) || LocalPlayer.HasStatus(Buffs.SilkenFlow))
+            return Fountainfall;
+        if (LocalPlayer.HasStatus(Buffs.FlourishingSymmetry) || LocalPlayer.HasStatus(Buffs.SilkenSymmetry))
+            return ReverseCascade;
+
+        return ComboAction == Cascade && ComboTimer > 0 ? Fountain : Cascade;
+    }
+
+    private static List<Func<uint>> StandardOpener() =>
+    [
+        .. StandardStart,
+        DawnOrTillana, // 15
+        () => Flourish, // 16
+        () => BurstSlot(7), // 17
+        () => FanDance4, // 18
+        () => BurstSlot(6), // 19
+        () => FanDance3, // 20
+        () => BurstSlot(5), // 21
+        () => BurstSlot(4), // 22
+        () => BurstSlot(3), // 23
+        () => BurstSlot(2), // 24
+        () => BurstSlot(1), // 25
+    ];
+
     internal static FifteenSecondOpener Opener15S = new();
 
     internal class FifteenSecondOpener : DNCOpenerBase
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            .. StandardStart,
-            () => Tillana, // 15
-            () => Flourish, // 16
-            () => DanceOfTheDawn, // 17
-            () => FanDance4, // 18
-            () => LastDance, // 19
-            () => FanDance3, // 20
-            () => FinishingMove, // 21
-            () => StarfallDance, // 22
-            () => ReverseCascadeSteps, // 23
-            () => ReverseCascadeSteps, // 24
-            () => ReverseCascadeSteps, // 25
-        ];
+        public override List<Func<uint>> OpenerActions { get; set; } = StandardOpener();
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
@@ -798,21 +858,7 @@ internal partial class DNC
 
     internal class SevenSecondOpener : DNCOpenerBase
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            .. StandardStart,
-            () => Tillana, // 15
-            () => Flourish, // 16
-            () => DanceOfTheDawn, // 17
-            () => FanDance4, // 18
-            () => LastDance, // 19
-            () => FanDance3, // 20
-            () => StarfallDance, // 21
-            () => ReverseCascadeSteps, // 22
-            () => ReverseCascadeSteps, // 23
-            () => FinishingMove, // 24
-            () => ReverseCascadeSteps, // 25
-        ];
+        public override List<Func<uint>> OpenerActions { get; set; } = StandardOpener();
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
@@ -830,25 +876,27 @@ internal partial class DNC
 
     #region Technical Openers
 
+    private static List<Func<uint>> TechnicalWithStandard(Func<uint>[] start) =>
+    [
+        .. start,
+        () => LastDance,
+        () => Flourish,
+        () => BurstSlot(7),
+        () => BurstSlot(6),
+        () => BurstSlot(5),
+        () => FanDance4,
+        () => BurstSlot(4),
+        () => FanDance3,
+        () => BurstSlot(3),
+        () => BurstSlot(2),
+        () => BurstSlot(1),
+    ];
+
     internal static ThirtySecondTechOpener Opener30STech = new();
 
     internal class ThirtySecondTechOpener : DNCOpenerBase
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            .. ThirtySecondStart,
-            () => LastDance, // 15
-            () => Flourish, // 16
-            () => FinishingMove, // 17
-            () => Tillana, // 18
-            () => DanceOfTheDawn, // 19
-            () => FanDance4, // 20
-            () => StarfallDance, // 21
-            () => FanDance3, // 22
-            () => ReverseCascadeSteps, // 23
-            () => ReverseCascadeSteps, // 24
-            () => ReverseCascadeSteps, // 25
-        ];
+        public override List<Func<uint>> OpenerActions { get; set; } = TechnicalWithStandard(ThirtySecondStart);
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
@@ -868,20 +916,7 @@ internal partial class DNC
 
     internal class SevenPlusSecondTechOpener : DNCOpenerBase
     {
-        public override List<Func<uint>> OpenerActions { get; set; } =
-        [
-            .. TechnicalStart,
-            () => LastDance, // 11
-            () => Flourish, // 12
-            () => FinishingMove, // 13
-            () => Tillana, // 14
-            () => DanceOfTheDawn, // 15
-            () => FanDance4, // 16
-            () => StarfallDance, // 17
-            () => FanDance3, // 18
-            () => ReverseCascadeSteps, // 19
-            () => ReverseCascadeSteps, // 20
-        ];
+        public override List<Func<uint>> OpenerActions { get; set; } = TechnicalWithStandard(TechnicalStart);
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
@@ -895,10 +930,12 @@ internal partial class DNC
             SkipSteps.Add(([7], () => !DNC_ST_OpenerOption_Peloton));
 
         public override bool HasCooldowns() =>
-            LocalPlayer.HasStatus(Buffs.LastDanceReady) &&
-            GetCooldownRemainingTime(FinishingMove) <= 13 &&
+            LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() >
+                (DNC_Opener_PrepullBlock ? Math.Max(7, CountdownRemaining) : 5.5f) + 1.5f &&
+            GetCooldownRemainingTime(StandardStep) <= 13 &&
             ActionReady(TechnicalStep) &&
             IsOffCooldown(Devilment) &&
+            IsOffCooldown(Flourish) &&
             !InCombat();
     }
 
@@ -909,17 +946,16 @@ internal partial class DNC
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             .. TechnicalStart,
-            () => Tillana, // 11
+            DawnOrTillana, // 11
             () => Flourish, // 12
-            () => FinishingMove, // 13
-            () => DanceOfTheDawn, // 14
+            () => BurstSlot(6), // 13
+            () => BurstSlot(5), // 14
             () => FanDance4, // 15
-            () => StarfallDance, // 16
+            () => BurstSlot(4), // 16
             () => FanDance3, // 17
-            () => ReverseCascadeSteps, // 18
-            () => ReverseCascadeSteps, // 19
-            () => ReverseCascadeSteps, // 20
-
+            () => BurstSlot(3), // 18
+            () => BurstSlot(2), // 19
+            () => BurstSlot(1), // 20
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =

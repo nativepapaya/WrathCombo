@@ -109,12 +109,6 @@
   <data name="RDMFirstGCDOpenerWarningTimer" xml:space="preserve">
 	  <value>Countdown time to start opener</value>
   </data>
-  <data name="RDMOpenerTimeoutWarning" xml:space="preserve">
-    <value>Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast.</value>
-  </data>
-  <data name="RDMOpenerWarning" xml:space="preserve">
-	  <value>Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast.</value>
-  </data>
   <data name="RDMGapCloserOpener" xml:space="preserve">
 	  <value>Gap-Closing Adjusted Standard Opener</value>
   </data>

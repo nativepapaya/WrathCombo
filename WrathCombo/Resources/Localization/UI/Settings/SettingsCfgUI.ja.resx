@@ -298,8 +298,7 @@
     <value>4</value>
   </data>
   <data name="OpenerTimeout_helpMark" xml:space="preserve">
-    <value>オープナー中、一定時間アクションがない状態をどれだけ許容するかを制御します。
-1 手目が詠唱のキャスターでは、値を少し大きくする必要がある場合があります。</value>
+    <value>オープナー中にアクションがない状態から通常のローテーションに戻るまでの時間です。オープナーの詠唱中はタイムアウトしません。</value>
   </data>
   <data name="OpenerTimeout_Name" xml:space="preserve">
     <value>オープナー失敗タイムアウト</value>

@@ -606,6 +606,8 @@ internal partial class DRG
 
     internal class DRGFRUOpener : DRGOpenerBase
     {
+        public override bool HasCooldowns() => base.HasCooldowns() && IsOffCooldown(HighJump);
+
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
@@ -634,12 +636,32 @@ internal partial class DRG
             () => RiseOfTheDragon, // 24
             () => RaidenThrust, // 25
             () => WyrmwindThrust, // 26
-            () => LanceCharge, //27
-            () => HeavensThrust, //28
-            () => HighJump, //29
-            () => MirageDive, //30
-            () => FangAndClaw //31
+            () => LanceBarrage, // 27
+            () => HeavensThrust // 28
         ];
+
+        public DRGFRUOpener()
+        {
+            // At faster GCDs only High Jump, or neither weave, may fit before Fang and Claw.
+            OpenerActions.Add(() => WeaveBeforeFang(HighJump, 0.8f));
+            OpenerActions.Add(() => PreviousOpenerAction == FangAndClaw
+                ? HighJump
+                : WeaveBeforeFang(MirageDive, BaseAnimationLock));
+            OpenerActions.Add(() => PreviousOpenerAction == MirageDive ? FangAndClaw : MirageDive);
+        }
+
+        private uint WeaveBeforeFang(uint action, float weaveTime)
+        {
+            // A sent action can change recasts before ProgressOpener acknowledges it.
+            if (ActionWatching.UpdatingActions && CurrentOpenerAction != PreviousOpenerAction)
+                return CurrentOpenerAction;
+
+            var cooldown = GetCooldownRemainingTime(action);
+            if (Math.Max(AnimationLock, cooldown) + weaveTime >= RemainingGCD)
+                return FangAndClaw;
+
+            return cooldown > BaseActionQueue ? All.Cease : action;
+        }
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [

@@ -241,7 +241,7 @@ internal partial class DRK
 
     private static uint WeaveOpenerEdge(uint action) =>
         action is ScarletDelirium or Comeuppance or Torcleaver or Bloodspiller &&
-        (Gauge.HasDarkArts || LocalPlayer.CurrentMp > 3000) && CanWeave()
+        (Gauge.HasDarkArts || LocalPlayer.CurrentMp >= 3000) && !HasWeaved(2) && CanWeave()
             ? OriginalHook(EdgeOfDarkness)
             : action;
 
@@ -269,6 +269,7 @@ internal partial class DRK
 
         public override bool HasCooldowns() =>
             LocalPlayer.CurrentMp > 7000 && IsOffCooldown(LivingShadow) &&
+            (Pull != Shadowstride || HasCharges(Shadowstride)) &&
             HasBurstCooldowns() && GetRemainingCharges(Shadowbringer) >= 2;
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
@@ -282,6 +283,24 @@ internal partial class DRK
             2 => HardSlash,
             _ => Unmend
         };
+
+        protected static uint Potion() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength));
+
+        // Unmend gives the potion a GCD of its own. For melee pulls, pot before
+        // engaging so the first Hard Slash window is free for Darkside and burst.
+        protected static uint UnmendOrPrepot() => Pull is Unmend ? Unmend : Potion();
+        protected static uint PotionOrMeleePull() => Pull is Unmend ? Potion() : Pull;
+
+        protected static float UnmendOrPrepotDelay() =>
+            !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (Pull is Unmend ? 1 : 2));
+
+        protected static float MeleePullDelay() =>
+            !DRK_Opener_PrepullBlock || Pull is Unmend ? 0 : Math.Max(0, CountdownRemaining - (Pull is Shadowstride ? 0.7f : 0));
+
+        protected static bool MissingScorn() => !LocalPlayer.HasStatus(Buffs.Scorn) && RemainingGCD <= BaseActionQueue;
+
+        // Souleater's 20 Blood can arrive after the opener has already advanced.
+        protected static bool MissingBlood() => Gauge.Blood < 50 && RemainingGCD <= BaseActionQueue;
     }
 
     private sealed class DRKSyncedOpener : DRKOpenerBase
@@ -290,7 +309,6 @@ internal partial class DRK
         public override int MaxOpenerLevel => MinOpenerLevel;
 
         private static bool Early => DRK_SelectedOpener == 1;
-        private static uint Potion() => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength));
 
         public override bool HasCooldowns() =>
             LocalPlayer.CurrentMp >= 7000 && HasBurstCooldowns() &&
@@ -359,8 +377,8 @@ internal partial class DRK
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
-            () => Pull, // 2
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 3
+            UnmendOrPrepot, // 2
+            PotionOrMeleePull, // 3
             () => HardSlash, // 4
             () => EdgeOfShadow, // 5
             () => LivingShadow, // 6
@@ -382,17 +400,20 @@ internal partial class DRK
         ];
 
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
-[
-            ([2], () => !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (Pull is Unmend ? 1 : Pull is Shadowstride ? 0.7f : 0))),
+        [
+            ([2], UnmendOrPrepotDelay),
+            ([3], MeleePullDelay),
         ];
 
         public DRKOpenerMaxLevel1()
         {
-            SkipSteps.Add(([4], () => DRK_ST_OpenerAction == (int)PullAction.HardSlash)); // Skip the duplicate HardSlash, if pulling with HardSlash
-            SkipSteps.Add(([6], () => DRK_ST_OpenerAction != (int)PullAction.Unmend)); // Skip the early LivingShadow, if non-standard
-            SkipSteps.Add(([8, 11], () => Bursting.PartyIsBursting || DRK_ST_OpenerAction == (int)PullAction.Unmend)); // Skip the late LivingShadow and aligning HardSlash, if Standard
+            SkipSteps.Add(([4], () => Pull is HardSlash));
+            SkipSteps.Add(([6], () => Pull is not Unmend));
+            SkipSteps.Add(([8], () => Pull is Unmend));
+            SkipSteps.Add(([11], () => Pull is Unmend || Bursting.PartyIsBursting));
+            SkipSteps.Add(([12], MissingScorn));
             SkipSteps.Add(([13], () => IsOnCooldown(SaltedEarth))); // Skip Salted Earth
-            SkipSteps.Add(([20], () => Gauge.Blood < 50)); // Skip Blood spenders when no Blood
+            SkipSteps.Add(([20], MissingBlood));
             SkipSteps.Add(([21], () => !ActionReady(SaltAndDarkness))); // Skip Salt and Darkness
         }
     }
@@ -403,13 +424,13 @@ internal partial class DRK
         [
             () => All.Cease, // 1
             () => LivingShadow, // 2
-            () => Pull, // 3
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 4
-            () => EdgeOfShadow, // Not handled like a procc, since it sets up Darkside | 5
-            () => HardSlash, // 6
+            UnmendOrPrepot, // 3
+            PotionOrMeleePull, // 4
+            () => HardSlash, // 5
+            () => EdgeOfShadow, // 6
             () => Delirium, // 7
-            () => SaltedEarth, // 8
-            () => Disesteem, // 9
+            () => Disesteem, // 8
+            () => SaltedEarth, // 9
             () => CarveAndSpit, // 10
             () => ScarletDelirium, // 11
             () => Shadowbringer, // 12
@@ -426,16 +447,17 @@ internal partial class DRK
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
             ([2], () => !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 3)),
-            ([3], () => !DRK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - (Pull is Unmend ? 1 : Pull is Shadowstride ? 0.7f : 0))),
+            ([3], UnmendOrPrepotDelay),
+            ([4], MeleePullDelay),
         ];
 
         public DRKOpenerEarlyBuff()
         {
-            SkipSteps.Add(([6], () => DRK_ST_OpenerAction == (int)PullAction.HardSlash)); // Skip the duplicate HardSlash, if pulling with HardSlash
-            SkipSteps.Add(([8], () => IsOnCooldown(SaltedEarth))); // Skip Salted Earth if on cooldown
-            SkipSteps.Add(([9], () => DRK_ST_OpenerAction == (int)PullAction.Unmend));
+            SkipSteps.Add(([5], () => Pull is HardSlash));
+            SkipSteps.Add(([8], MissingScorn));
+            SkipSteps.Add(([9], () => IsOnCooldown(SaltedEarth)));
             SkipSteps.Add(([16], () => !ActionReady(SaltAndDarkness))); // Skip Salt and Darkness when not ready
-            SkipSteps.Add(([19], () => Gauge.Blood < 50)); // Skip Blood spenders when no Blood
+            SkipSteps.Add(([19], MissingBlood));
         }
     }
 

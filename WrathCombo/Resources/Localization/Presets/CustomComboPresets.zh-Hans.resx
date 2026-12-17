@@ -6483,7 +6483,6 @@
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
     <value>根据当前有效等级（包括等级同步）选择起手循环。
-请将起手超时时间设为长于第一个魔法的咏唱时间。
 **标准开场必须进入近战范围才能使用“短兵相接/交剑”**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">

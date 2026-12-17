@@ -141,24 +141,6 @@ namespace WrathCombo.Resources.Localization.JobConfigs {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast..
-        /// </summary>
-        internal static string RDMOpenerTimeoutWarning {
-            get {
-                return ResourceManager.GetString("RDMOpenerTimeoutWarning", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Opener Failure Timeout (in Settings Tab) Must be set to 5+ seconds for opener to function due to long initial spell cast..
-        /// </summary>
-        internal static string RDMOpenerWarning {
-            get {
-                return ResourceManager.GetString("RDMOpenerWarning", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Starts with {0}/{1} if out of combat..
         /// </summary>
         internal static string StartsWith0_1 {

@@ -303,8 +303,7 @@
     <value>4</value>
   </data>
   <data name="OpenerTimeout_helpMark" xml:space="preserve">
-    <value>控制起手中允许多久没有动作；超过则判定起手失败并恢复常规循环。
-对部分法系可能需要提高，尤其当起手第一招是长读条时。</value>
+    <value>设置起手中没有动作多久后恢复常规循环。正在咏唱起手魔法时不会超时。</value>
   </data>
   <data name="OpenerTimeout_Name" xml:space="preserve">
     <value>起手失败超时</value>

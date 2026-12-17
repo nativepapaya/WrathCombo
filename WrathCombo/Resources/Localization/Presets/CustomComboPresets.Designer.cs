@@ -22370,7 +22370,6 @@ namespace WrathCombo.Resources.Localization.Presets {
         
         /// <summary>
         ///   Looks up a localized string similar to Uses the opener for your effective level, including level sync.
-        ///Set the opener timeout longer than the first spell’s cast time.
         ///**Standard Opener must move into melee range to use Corps/Engagement**.
         /// </summary>
         internal static string RDM_Balance_Opener_Desc {

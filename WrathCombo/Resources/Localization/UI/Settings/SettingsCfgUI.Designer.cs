@@ -687,8 +687,7 @@ namespace WrathCombo.Resources.Localization.UI.Settings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Controls how long of a gap with no action is allowed in an Opener, before it is considered failed and normal rotation is resumed.
-        ///Can be necessary for some casters to increase, particularly when the first action of an Opener is a hard-cast..
+        ///   Looks up a localized string similar to How long the opener can be idle before the normal rotation resumes. Casting an opener spell does not count as idle time..
         /// </summary>
         internal static string OpenerTimeout_helpMark {
             get {

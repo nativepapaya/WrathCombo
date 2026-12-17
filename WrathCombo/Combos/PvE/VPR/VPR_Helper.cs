@@ -635,6 +635,23 @@ internal partial class VPR
             !JustUsed(HuntersCoil) &&
             !JustUsed(SwiftskinsCoil);
 
+        private protected static bool OpenerUncoiledFuryUnavailable() =>
+            VPR_Opener_ExcludeUF || !HasRattlingCoilStacks;
+
+        private protected void AddUncoiledFurySkips(params int[] furySteps)
+        {
+            SkipSteps.Add((furySteps, OpenerUncoiledFuryUnavailable));
+
+            // Fury spends the coil. Check the actual chain before allowing for status lag:
+            // JustUsed can still refer to the previous pair when the next Fury is skipped.
+            SkipSteps.Add((Array.ConvertAll(furySteps, step => step + 1), () =>
+                PreviousOpenerAction != UncoiledFury ||
+                !LocalPlayer.HasStatus(Buffs.PoisedForTwinfang) && !JustUsed(UncoiledFury)));
+            SkipSteps.Add((Array.ConvertAll(furySteps, step => step + 2), () =>
+                PreviousOpenerAction != UncoiledTwinfang ||
+                !LocalPlayer.HasStatus(Buffs.PoisedForTwinblood) && !JustUsed(UncoiledTwinfang)));
+        }
+
         internal static uint HuntersCoilOrSwiftskinsCoil =>
             OnTargetsRear() ? SwiftskinsCoil : HuntersCoil;
 
@@ -707,7 +724,7 @@ internal partial class VPR
                 ]);
                 SkipSteps.Add(([25], () => ComboAction is not SwiftskinsSting));
                 SkipSteps.Add(([26], () => !IsDeathRattleWeave && !JustUsed(HindstingStrike)));
-                SkipSteps.Add(([27, 28, 29], () => VPR_Opener_ExcludeUF || !HasRattlingCoilStacks));
+                SkipSteps.Add(([27, 28, 29], OpenerUncoiledFuryUnavailable));
                 return;
             }
 
@@ -817,7 +834,7 @@ internal partial class VPR
 
         public VPRStandardOpener()
         {
-            SkipSteps.Add(([23, 24, 25, 26, 27, 28], () => VPR_Opener_ExcludeUF || !HasCharges(RattlingCoil)));
+            AddUncoiledFurySkips(23, 26);
             SkipSteps.Add(([29], () => ComboAction is not SwiftskinsSting));
             SkipSteps.Add(([30], () => !IsDeathRattleWeave && !JustUsed(HindstingStrike)));
             SkipSteps.Add(([8, 9, 11, 12, 33, 34, 36, 37], OpenerTwinBiteMissed));
@@ -832,8 +849,8 @@ internal partial class VPR
             () => All.Cease, // 1
             () => Vicewinder, // 2
             () => SerpentsIre, // 3
-            () => HuntersCoil, // 4
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 5
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Dex)), // 4
+            () => HuntersCoil, // 5
             () => TwinfangBite, // 6
             () => TwinbloodBite, // 7
             () => SwiftskinsCoil, // 8
@@ -867,11 +884,9 @@ internal partial class VPR
             () => UncoiledTwinblood // 36
         ];
 
-        public override List<int> DelayedWeaveSteps { get; set; } = [5];
-
         public VPRDMUOpener()
         {
-            SkipSteps.Add(([21, 22, 23, 31, 32, 33, 34, 35, 36], () => VPR_Opener_ExcludeUF || !HasCharges(RattlingCoil)));
+            AddUncoiledFurySkips(21, 31, 34);
             SkipSteps.Add(([6, 7, 9, 10, 26, 27, 29, 30], OpenerTwinBiteMissed));
             SkipSteps.Add(([11], OpenerReawakenAlreadyUsed));
         }
@@ -918,7 +933,7 @@ internal partial class VPR
         
         public VPRFRUOpener()
         {
-            SkipSteps.Add(([21, 22, 23, 24, 25, 26], () => VPR_Opener_ExcludeUF || !HasCharges(RattlingCoil)));
+            AddUncoiledFurySkips(21, 24);
             SkipSteps.Add(([6, 7, 9, 10, 29, 30, 32, 33], OpenerTwinBiteMissed));
             SkipSteps.Add(([11], OpenerReawakenAlreadyUsed));
         }
@@ -975,7 +990,6 @@ internal partial class VPR
         HuntersDen = 34624,
         HuntersSnap = 39166,
         Vicepit = 34623,
-        RattlingCoil = 39189,
         Reawaken = 34626,
         SerpentsIre = 34647,
         SerpentsTail = 35920,

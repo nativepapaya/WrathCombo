@@ -303,8 +303,7 @@
     <value>4</value>
   </data>
   <data name="OpenerTimeout_helpMark" xml:space="preserve">
-    <value>오프너에서 기술이 없어진 간격이 어느 정도까지 허용되는지 설정합니다. 일정 시간 동안 기술이 없으면 오프너가 실패한 것으로 간주되고, 정상적인 순환으로 전환됩니다.
-특히 첫 번째 오프너 기술이 하드캐스트인 경우, 일부 마법 직업은 이 시간을 늘릴 필요가 있을 수 있습니다.</value>
+    <value>오프너에서 기술을 사용하지 않을 때 일반 순환으로 돌아가기까지의 시간입니다. 오프너 기술을 시전하는 동안에는 시간 초과가 발생하지 않습니다.</value>
   </data>
   <data name="OpenerTimeout_Name" xml:space="preserve">
     <value>오프너 실패 타임아웃</value>

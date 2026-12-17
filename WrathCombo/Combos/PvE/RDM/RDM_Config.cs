@@ -79,10 +79,8 @@ internal partial class RDM
                     DrawOpenerPotionChoice(RDM_Opener_Potion);
                     ImGuiEx.TextUnderlined("Select Opener");
                     ImGui.Spacing();
-                    DrawRadioButton(RDM_Opener_Selection, Generics.StandardOpener,
-                        RDM_Config.RDMOpenerWarning, 0, descriptionAsTooltip: true);
-                    DrawRadioButton(RDM_Opener_Selection, RDM_Config.RDMGapCloserOpener,
-                        RDM_Config.RDMOpenerWarning, 1, descriptionAsTooltip: true);
+                    DrawRadioButton(RDM_Opener_Selection, Generics.StandardOpener, "", 0);
+                    DrawRadioButton(RDM_Opener_Selection, RDM_Config.RDMGapCloserOpener, "", 1);
                     DrawRadioButton(RDM_Opener_Selection, RDM_Config.RDMFirstGCDOpener,
                         FormatAndCache(RDM_Config.RDMFirstGCDOpenerWarning, Acceleration.ActionName(), Veraero3.ActionName()), 2, descriptionAsTooltip: true);
                     DrawOpenerPrepullBlockChoice(RDM_Opener_PrepullBlock);

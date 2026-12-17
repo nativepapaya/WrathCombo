@@ -217,7 +217,8 @@ internal partial class AST : Healer
             if (!InCombat())
             {
                 if (IsEnabled(Preset.AST_DPS_AutoDraw) &&
-                    ActionReady(OriginalHook(AstralDraw)) &&
+                    ASTOpenerBase.DrawReady &&
+                    (!HasLord || IsNotEnabled(Preset.AST_ST_DPS_Opener)) &&
                     (HasNoCards || HasNoDPSCard && AST_ST_DPS_OverwriteHealCards))
                     return OriginalHook(AstralDraw);
             }

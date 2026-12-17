@@ -871,31 +871,31 @@ internal partial class MCH
             () => Ricochet, // 11
             () => HeatedSplitShot, // 12
             () => GaussRound, // 13
-            () => Ricochet, // 14
-            () => HeatedSlugShot, // 15
-            () => Wildfire, // 16
-            () => HeatedCleanShot, // 17
-            () => AutomatonQueen, // 18
-            () => Hypercharge, // 19
-            () => BlazingShot, // 20
-            () => Ricochet, // 21
-            () => BlazingShot, // 22
-            () => GaussRound, // 23
-            () => BlazingShot, // 24
-            () => Ricochet, // 25
-            () => BlazingShot, // 26
-            () => GaussRound, // 27
-            () => BlazingShot, // 28
-            () => Reassemble, // 29
-            () => Drill // 30
+            () => HeatedSlugShot, // 14
+            () => Wildfire, // 15
+            () => HeatedCleanShot, // 16
+            () => AutomatonQueen, // 17
+            () => Hypercharge, // 18
+            () => BlazingShot, // 19
+            () => Ricochet, // 20: reserve the third charge until the first Blazing Shot
+            () => BlazingShot, // 21
+            () => GaussRound, // 22
+            () => BlazingShot, // 23
+            () => Ricochet, // 24
+            () => BlazingShot, // 25
+            () => GaussRound, // 26
+            () => BlazingShot, // 27
+            () => Reassemble, // 28
+            () => Drill, // 29
+            () => Ricochet // 30
         ];
 
         public override List<int> AllowUpgradeSteps { get; set; } =
-            [5, 6, 10, 11, 13, 14, 21, 23, 25, 27];
+            [5, 6, 10, 11, 13, 20, 22, 24, 26, 30];
 
         public override List<int> DelayedWeaveSteps { get; set; } =
         [
-            16
+            15
         ];
     }
 

@@ -6468,7 +6468,6 @@ Lv.70以下では可能な限りフェザーを使用します。</value>
   </data>
   <data name="RDM_Balance_Opener_Desc" xml:space="preserve">
     <value>レベルシンク後のレベルに応じたオープナーを使用します。
-オープナーのタイムアウトは最初の魔法の詠唱時間より長く設定してください。
 **標準オープナーはコル・ア・コル／アンガジェマンを使用するには近接範囲に移動する必要があります**</value>
   </data>
   <data name="RDM_ST_ThunderAero_Name" xml:space="preserve">
