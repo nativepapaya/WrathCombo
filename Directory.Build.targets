@@ -1,4 +1,11 @@
 <Project>
+    <!-- Leave the upstream project version mergeable. Reserve two digits for fork builds. -->
+    <PropertyGroup Condition="'$(MSBuildProjectName)' == 'WrathCombo'">
+        <PackageProjectUrl>https://github.com/nativepapaya/WrathCombo</PackageProjectUrl>
+        <UpstreamRevision>$([System.Version]::Parse('$(Version)').Revision)</UpstreamRevision>
+        <ForkRevision>$([MSBuild]::Add($([MSBuild]::Multiply($(UpstreamRevision), 100)), 1))</ForkRevision>
+        <Version>$([System.Version]::Parse('$(Version)').ToString(3)).$(ForkRevision)</Version>
+    </PropertyGroup>
     <PropertyGroup Condition="
     '$(MSBuildProjectName)' == 'ECommons'
     Or '$(MSBuildProjectName)' == 'PunishLib'

@@ -1,0 +1,85 @@
+name: Sync official Wrath Combo releases
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check the latest release without pushing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: sync-wrath
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.repository == 'nativepapaya/WrathCombo' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.merge.outputs.tag }}
+      changed: ${{ steps.merge.outputs.changed }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        name: Merge the latest stable release locally
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/PunishXIV/WrathCombo/releases/latest --jq .tag_name)
+          bash .github/scripts/merge-release.sh "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Official release: $tag" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.merge.outputs.changed == 'true' || inputs.dry_run
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - if: steps.merge.outputs.changed == 'true' || inputs.dry_run
+        name: Build and validate the merged plugin
+        shell: pwsh
+        env:
+          FORK_VERSION: ${{ steps.merge.outputs.version }}
+        run: |
+          git submodule update --init --depth 1 --jobs 3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./.github/scripts/Build-Plugin.ps1 -ExpectedVersion $env:FORK_VERSION -InstallDalamud
+
+  publish:
+    needs: candidate
+    if: needs.candidate.outputs.changed == 'true' && !inputs.dry_run
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Don't run upstream build code on the runner that can push to the fork.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - id: merge
+        name: Recreate the candidate from the original heads
+        shell: bash
+        env:
+          TAG: ${{ needs.candidate.outputs.tag }}
+        run: bash .github/scripts/merge-release.sh "$TAG"
+      - name: Push only the tree that passed the build
+        shell: bash
+        env:
+          TESTED_UPSTREAM: ${{ needs.candidate.outputs.upstream }}
+          TESTED_TREE: ${{ needs.candidate.outputs.tree }}
+          UPSTREAM: ${{ steps.merge.outputs.upstream }}
+        run: |
+          test "$UPSTREAM" = "$TESTED_UPSTREAM"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TESTED_TREE"
+          git push origin HEAD:refs/heads/main
