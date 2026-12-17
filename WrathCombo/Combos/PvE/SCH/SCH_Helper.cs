@@ -291,15 +291,16 @@ internal partial class SCH
         internal override UserData ContentCheckConfig => SCH_ST_DPS_OpenerContent;
         internal override bool IncludePot => SCH_Opener_Potion;
 
-        internal static uint BiolysisOrAetherflow =>
-            SCH_ST_DPS_OpenerOption == 1 ? Aetherflow : Biolysis;
+        protected static uint FirstRefill() =>
+            SCH_ST_DPS_OpenerOption == 1 ? Aetherflow : Dissipation;
 
-        internal static uint Broil4OrDissipation =>
-            SCH_ST_DPS_OpenerOption == 1 ? Dissipation : Broil4;
+        protected static uint SecondRefill() =>
+            SCH_ST_DPS_OpenerOption == 1 ? Dissipation : Aetherflow;
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
             ([1], () => CountdownActive || InCombat() || !SCH_Opener_PrepullBlock),
+            ([5, 15], () => HasAetherflow),
             (energyDrainSteps, () => !HasAetherflow)
         ];
 
@@ -337,7 +338,7 @@ internal partial class SCH
             broil, // 2
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 3
             bio, // 4
-            () => SCH_ST_DPS_OpenerOption == 1 ? Aetherflow : Dissipation, // 5
+            FirstRefill, // 5
             broil, // 6
             () => ChainStratagem, // 7
             broil, // 8
@@ -347,7 +348,7 @@ internal partial class SCH
             broil, // 12
             () => EnergyDrain, // 13
             broil, // 14
-            () => SCH_ST_DPS_OpenerOption == 1 ? Dissipation : Aetherflow, // 15
+            SecondRefill, // 15
             broil, // 16
             () => EnergyDrain, // 17
             broil, // 18
@@ -366,8 +367,8 @@ internal partial class SCH
             () => All.Cease, // 1
             () => Broil4, // 2
             () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Mind)), // 3
-            () => BiolysisOrAetherflow, // 4
-            () => Dissipation, // 5
+            () => Biolysis, // 4
+            FirstRefill, // 5
             () => Broil4, // 6
             () => ChainStratagem, // 7
             () => Broil4, // 8
@@ -376,8 +377,8 @@ internal partial class SCH
             () => EnergyDrain, // 11
             () => Broil4, // 12
             () => EnergyDrain, // 13
-            () => Broil4OrDissipation, // 14
-            () => Aetherflow, // 15
+            () => Broil4, // 14
+            SecondRefill, // 15
             () => Broil4, // 16
             () => BanefulImpaction, // 17
             () => Broil4, // 18

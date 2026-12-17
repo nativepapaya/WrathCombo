@@ -679,23 +679,24 @@ internal partial class MNK
             () => FormShift, // 3
             () => DragonKick, // 4
             () => PerfectBalance, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 6
-            () => Bootshine, // 7
+            () => Bootshine, // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 7
             () => DragonKick, // 8
             () => Bootshine, // 9
             () => RiddleOfFire, // 10
             () => Brotherhood, // 11
             () => ElixirField, // 12
-            () => DragonKick, // 13
-            () => PerfectBalance, // 14
-            () => Bootshine, // 15
-            () => DragonKick, // 16
-            () => Bootshine, // 17
-            () => ElixirField, // 18
-            () => DragonKick // 19
+            () => RiddleOfWind, // 13
+            () => DragonKick, // 14
+            () => PerfectBalance, // 15
+            () => Bootshine, // 16
+            () => DragonKick, // 17
+            () => Bootshine, // 18
+            () => ElixirField, // 19
+            () => DragonKick // 20
         ];
 
-        public override List<int> AllowUpgradeSteps { get; set; } = [7, 9, 12, 15, 17, 18];
+        public override List<int> AllowUpgradeSteps { get; set; } = [6, 9, 12, 16, 18, 19];
     }
 
     internal class MNKLvl90SLOpener : MNKOpenerBase
@@ -710,23 +711,24 @@ internal partial class MNK
             () => FormShift, // 3
             () => DragonKick, // 4
             () => PerfectBalance, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 6
-            () => Bootshine, // 7
+            () => Bootshine, // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 7
             () => DragonKick, // 8
             () => Bootshine, // 9
             () => Brotherhood, // 10
             () => RiddleOfFire, // 11
             () => ElixirField, // 12
-            () => DragonKick, // 13
-            () => PerfectBalance, // 14
-            () => Bootshine, // 15
-            () => TwinSnakes, // 16
-            () => Demolish, // 17
-            () => RisingPhoenix, // 18
-            () => DragonKick // 19
+            () => RiddleOfWind, // 13
+            () => DragonKick, // 14
+            () => PerfectBalance, // 15
+            () => Bootshine, // 16
+            () => TwinSnakes, // 17
+            () => Demolish, // 18
+            () => RisingPhoenix, // 19
+            () => DragonKick // 20
         ];
 
-        public override List<int> AllowUpgradeSteps { get; set; } = [7, 9, 12, 15];
+        public override List<int> AllowUpgradeSteps { get; set; } = [6, 9, 12, 16];
     }
 
     internal class MNKLvl100LLOpener : MNKOpenerBase
@@ -741,8 +743,8 @@ internal partial class MNK
             () => FormShift, // 3
             () => DragonKick, // 4
             () => PerfectBalance, // 5
-            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 6
-            () => LeapingOpo, // 7
+            () => LeapingOpo, // 6
+            () => Items.UseItem(Items.GetStrongestPotionRow(Items.PotionType.Strength)), // 7
             () => DragonKick, // 8
             () => Brotherhood, // 9
             () => RiddleOfFire, // 10

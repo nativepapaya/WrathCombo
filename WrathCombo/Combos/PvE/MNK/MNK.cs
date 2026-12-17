@@ -1,5 +1,6 @@
 using WrathCombo.Core;
 using WrathCombo.CustomComboNS;
+using WrathCombo.Data;
 using WrathCombo.Native;
 using static WrathCombo.Combos.PvE.MNK.Config;
 using WrathCombo.Extensions;
@@ -154,20 +155,17 @@ internal partial class MNK : Melee
             if (IsEnabled(Preset.MNK_STUseOpener) &&
                 Opener() is var opener && opener.FullOpener(ref actionID))
             {
-                if (opener is MNKSyncedOpener)
-                {
-                    if (actionID == Demolish && IsEnabled(Preset.MNK_STUseTrueNorth) &&
-                        !OnTargetsRear() && GetRemainingCharges(Role.TrueNorth) > MNK_ManualTN && Role.CanTrueNorth())
-                        return Role.TrueNorth;
+                if (opener is MNKSyncedOpener && actionID == Demolish && IsEnabled(Preset.MNK_STUseTrueNorth) &&
+                    !OnTargetsRear() && GetRemainingCharges(Role.TrueNorth) > MNK_ManualTN && Role.CanTrueNorth())
+                    return Role.TrueNorth;
 
-                    // Finish the scripted weaves before spending any extra Brotherhood chakra.
-                    if (actionID is RiddleOfWind or PerfectBalance || !IsOffCooldown(TheForbiddenChakra))
-                        return actionID;
-                }
+                // Spend the prepull five after Perfect Balance, before the first forced crit.
+                // Only fill spare weave slots; never displace a scheduled buff, item or hold.
+                if (Chakra >= 5 && InCombat() && actionID.ActionAttackType() == ActionWatching.ActionAttackType.Weaponskill &&
+                    CanWeave() && ActionReady(TheForbiddenChakra))
+                    return TheForbiddenChakra;
 
-                return opener.OpenerStep > 12 && CanWeave() && Chakra >= 5
-                    ? TheForbiddenChakra
-                    : actionID;
+                return actionID;
             }
 
             if (IsEnabled(Preset.MNK_STUseMeditation) &&
