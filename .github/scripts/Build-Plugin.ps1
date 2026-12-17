@@ -26,7 +26,9 @@ if ($root -match '[,;=%]') {
 }
 $package = Join-Path $root 'WrathCombo/bin/Release/WrathCombo/latest.zip'
 # Do not accept a stale archive if the packaging target stops running.
-[IO.File]::Delete($package)
+if (Test-Path -LiteralPath $package -PathType Leaf) {
+    Remove-Item -LiteralPath $package
+}
 dotnet build WrathCombo/WrathCombo.csproj -c Release -p:Platform=x64 `
     -p:GeneratePackageOnBuild=false -p:ContinuousIntegrationBuild=true `
     -p:DebugType=None -p:DebugSymbols=false "-p:PathMap=$root=/_/src"
