@@ -861,6 +861,21 @@ public partial class WrathCombo
                        "a significant amount of functionality anyway.");
     }
 
+    private static bool IsBurstOptionForJob(Job job, Preset preset) =>
+        preset.Attributes()?.JobInfo?.Job == job;
+
+    private void SetBurstDtrScope(Job job, bool custom)
+    {
+        var config = Service.Configuration;
+        if (!config.BurstDtrCustom.TryGetValue(job, out var previous) || previous != custom)
+        {
+            config.BurstDtrCustom[job] = custom;
+            config.Save();
+        }
+
+        InvalidateBurstDtr();
+    }
+
     /// <summary>
     ///     Handles the burst control command, toggling, holding, or resuming all burst presets for the current job.
     /// </summary>
@@ -869,7 +884,8 @@ public partial class WrathCombo
     /// </param>
     private void HandleBurstControl(string[] argument)
     {
-        if (!PresetStorage.AllPresets.Any(p => p.Value.JobInfo?.Job == Player.Job && p.Value.ComboType == ComboType.AdvancedDPS && PresetStorage.IsEnabled(p.Key)))
+        var job = Player.Job;
+        if (!PresetStorage.AllPresets.Any(p => p.Value.JobInfo?.Job == job && p.Value.ComboType == ComboType.AdvancedDPS && PresetStorage.IsEnabled(p.Key)))
         {
             DuoLog.Error("This feature is for Advanced Mode Combos.");
             return;
@@ -877,8 +893,8 @@ public partial class WrathCombo
 
         if (argument.Length > 1 && argument[1] == "custom")
         {
-            var presetsToToggle = Service.Configuration.BurstPresets.Where(x => x.Key.Attributes()?.JobInfo.Job == Player.Job && x.Value);
-            if (presetsToToggle.Count() == 0)
+            var presetsToToggle = Service.Configuration.BurstPresets.Where(x => x.Value && IsBurstOptionForJob(job, x.Key));
+            if (!presetsToToggle.Any())
             {
                 DuoLog.Error("No custom burst presets defined for your current job. Please open the job in the UI to populate this list");
                 return;
@@ -897,11 +913,12 @@ public partial class WrathCombo
                 if (toggle)
                     PresetStorage.TogglePreset(preset, ConfigChangeSource.Command);
             }
-            DuoLog.Information($"{Player.Job} Burst Custom {(toggle ? "TOGGLED" : resume ? "RESUMED" : "HELD")}");
+            SetBurstDtrScope(job, custom: true);
+            DuoLog.Information($"{job} Burst Custom {(toggle ? "TOGGLED" : resume ? "RESUMED" : "HELD")}");
             return;
         }
 
-        if (!BurstPresetMap.TryGetValue(Player.Job, out var presets))
+        if (!BurstPresetMap.TryGetValue(job, out var presets))
         {
             DuoLog.Error("No burst presets defined for your current job.");
             return;
@@ -923,6 +940,7 @@ public partial class WrathCombo
                 PresetStorage.DisablePreset(preset, ConfigChangeSource.Command);
         }
 
-        DuoLog.Information($"{Player.Job} Burst {(enable ? "RESUMED" : "HELD")}");
+        SetBurstDtrScope(job, custom: false);
+        DuoLog.Information($"{job} Burst {(enable ? "RESUMED" : "HELD")}");
     }
 }

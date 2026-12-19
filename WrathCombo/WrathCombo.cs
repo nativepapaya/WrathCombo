@@ -59,6 +59,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
     };
     internal readonly HttpClient HTTPClient = new(httpHandler) { Timeout = TimeSpan.FromSeconds(5) };
     private readonly IDtrBarEntry DtrBarEntry;
+    private readonly IDtrBarEntry burstDtr;
     public readonly IDtrBarEntry OpenerDtr;
     internal Provider IPC;
     internal Search IPCSearch = null!;
@@ -244,6 +245,9 @@ public sealed partial class WrathCombo : IDalamudPlugin
         new TextPayload("Right Click to toggle Wrath Combo's UI.\n"),
         new TextPayload("Disable this icon in /xlsettings -> Server Info Bar"));
 
+        burstDtr = Svc.DtrBar.Get(BurstDtrName);
+        burstDtr.Shown = false;
+
         OpenerDtr ??= Svc.DtrBar.Get("Wrath Combo Opener");
 
         OpenerDtr.OnClick += (_) =>
@@ -360,7 +364,10 @@ public sealed partial class WrathCombo : IDalamudPlugin
             if (Player.Object is null ||
                 !GenericHelpers.IsScreenReady() ||
                 !Svc.ClientState.IsLoggedIn)
+            {
+                UpdateBurstDtr(null);
                 return;
+            }
 
             #region Checks and Updates that require the Player
 
@@ -405,6 +412,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
 
             var payloadText = new TextPayload(statusText);
             DtrBarEntry.Text = new SeString(icon, payloadText);
+            UpdateBurstDtr(Svc.ClientState.IsPvP ? null : JobID);
 
             #endregion
 
@@ -509,6 +517,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
 
         ws.RemoveAllWindows();
         Svc.DtrBar.Remove("Wrath Combo");
+        Svc.DtrBar.Remove(BurstDtrName);
         Svc.DtrBar.Remove("Wrath Combo Opener");
         Configuration.ConfigChanged -= DebugFile.LoggingConfigChanges;
         Svc.Framework.Update -= OnFrameworkUpdate;

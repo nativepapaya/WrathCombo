@@ -2,6 +2,7 @@
 
 using Dalamud.Configuration;
 using ECommons.DalamudServices;
+using ECommons.ExcelServices;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -506,6 +507,7 @@ public partial class Configuration : IPluginConfiguration
     public List<FFXIVOPCodes> OpCodesBackup = [];
 
     public Dictionary<Preset, bool> BurstPresets = [];
+    public Dictionary<Job, bool> BurstDtrCustom = [];
 
     #endregion
 }
