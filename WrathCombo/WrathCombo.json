@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Adds a read-only Burst: On, Off or Mixed indicator to the Server Info Bar. It follows the last standard or custom burst command for each job. Includes the nine proc fixes from 1.0.4.2905.",
+  "Changelog": "The Server Info Bar now shows only a Burst icon: drawn sword for On, sheathed sword for Off, or orange diamond for Mixed. Hover for details.",
   "Tags": [
     "combo",
     "wrath",

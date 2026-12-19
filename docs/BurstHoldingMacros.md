@@ -6,9 +6,9 @@ As a workaround until such time though, you can create a macro to toggle off the
 
 You can also use `/wrath burst` (or `/wrath burst hold` / `/wrath burst resume`) to toggle each job's default burst presets in one step. The per-job lists below use individual `/wrath toggle` lines so you can add or remove entries if you only want part of the burst held.
 
-**Wrath Combo Burst** in the Server Info Bar shows **On**, **Off** (held), or **Mixed** for the current job's active Advanced Mode damage combos. It tracks the last `/wrath burst` or `/wrath burst custom` group used on that job. Before the first command, it uses your custom selection if you've excluded options, otherwise the default group.
+**Wrath Combo Burst** appears as a single icon in the Server Info Bar: a drawn sword for **On**, a sheathed sword for **Off** (held), or an orange diamond for **Mixed**. For the current job's active Advanced Mode damage combos, it tracks the last `/wrath burst` or `/wrath burst custom` group used on that job. Before the first command, it uses your custom selection if you've excluded options, otherwise the default group.
 
-Hover to see how many options are enabled and which commands to use. The indicator is read-only and independent of Auto-Rotation. To hide or move it, open **`/xlsettings` → Server Info Bar**.
+Hover over the icon to see the Burst label, current state, how many options are enabled, and which commands to use. The indicator is read-only and independent of Auto-Rotation. To hide or move it, open **`/xlsettings` → Server Info Bar**.
 
 You can toggle off these options with `/wrath toggle <x>` in game.
 You can find the ID or internal name to provide as `<x>` by using `/wrath list set <y>` (replace `<y>` with your current job, like `/wrath list set DRK`), or by looking at the [`Preset` File](https://github.com/PunishXIV/WrathCombo/blob/main/WrathCombo/Combos/CustomComboPreset.cs) (see [this image](https://i.imgur.com/LsJ06DW.png) for how to read this)

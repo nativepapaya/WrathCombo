@@ -100,13 +100,13 @@ public partial class WrathCombo
             return;
         }
 
-        var (icon, label) = status.Enabled == 0 ? (BitmapFontIcon.RedStar, " Burst: Off")
-            : status.Enabled == status.Total ? (BitmapFontIcon.GreenDot, " Burst: On")
-            : (BitmapFontIcon.OrangeDiamond, " Burst: Mixed");
-        burstDtr.Text = new SeString(new IconPayload(icon), new TextPayload(label));
+        var (icon, state) = status.Enabled == 0 ? (BitmapFontIcon.SwordSheathed, "Off")
+            : status.Enabled == status.Total ? (BitmapFontIcon.SwordUnsheathed, "On")
+            : (BitmapFontIcon.OrangeDiamond, "Mixed");
+        burstDtr.Text = new SeString(new IconPayload(icon));
         var command = status.Custom ? "/wrath burst custom" : "/wrath burst";
         burstDtr.Tooltip = new SeString(new TextPayload(
-            $"{status.Job} — {status.Enabled}/{status.Total} burst options enabled\n" +
+            $"{status.Job} Burst: {state} — {status.Enabled}/{status.Total} options enabled\n" +
             $"{command} hold  |  {command} resume\n" +
             "Read-only. Hide in /xlsettings → Server Info Bar."));
         burstDtr.Shown = true;
