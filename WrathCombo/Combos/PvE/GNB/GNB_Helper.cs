@@ -816,22 +816,20 @@ internal partial class GNB : Tank
 
         var reignLearned = ActionLearned(ReignOfBeasts);
         var fangFull = fangPreset.HasValue && GetCooldownRemainingTime(GnashingFang) < 0.5f;
+        var startFang = fangPreset is { } fang && (fangFull || !reignLearned) &&
+                        IsEnabled(fang) && CanGF && (JustUsed(NoMercy, 20f) || fangFull && NMcd > 7);
         if (reignLearned && IsEnabled(reignPreset))
         {
-            // A capped Gnashing Fang normally goes first, unless this queued GCD is Reign's last.
+            // Starting Fang locks out Reign through Savage Claw and Wicked Talon.
             var remaining = StatusTime(Buffs.ReadyToReign);
             var delay = Math.Max(0f, RemainingGCD);
             if (remaining > delay &&
-                (remaining <= delay + GCDLength || !fangFull && JustUsed(NoMercy, 20f)) &&
+                (remaining <= delay + GCDLength * (startFang ? 3 : 1) || !startFang && JustUsed(NoMercy, 20f)) &&
                 HasBattleTarget() && InActionRange(ReignOfBeasts))
                 return ReignOfBeasts;
         }
 
-        if (fangPreset is { } fang && (fangFull || !reignLearned) &&
-            IsEnabled(fang) && CanGF && (JustUsed(NoMercy, 20f) || fangFull && NMcd > 7))
-            return GnashingFang;
-
-        return null;
+        return startFang ? GnashingFang : null;
     }
     private static bool ShouldUseGnashingFangFiller(Preset preset, int burst)
         => IsEnabled(preset) && //option enabled
