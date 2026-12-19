@@ -7,6 +7,7 @@ using WrathCombo.Combos.PvE.ALL;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
 using WrathCombo.Data;
+using WrathCombo.Services;
 using static ECommons.DalamudServices.Svc;
 using static WrathCombo.Combos.PvE.DRG.Config;
 using static WrathCombo.CustomComboNS.Functions.CustomComboFunctions;
@@ -201,17 +202,26 @@ internal partial class DRG
 
     private static bool UseMirageDive(bool onAoE = false, bool ignoreDoubleMirageHold = false)
     {
-        if (!ActionReady(MirageDive) || !LocalPlayer.HasStatus(Buffs.DiveReady) ||
+        if (!ActionReady(MirageDive) || !LocalPlayer.HasStatus(Buffs.DiveReady, out var diveReady) ||
             OriginalHook(Jump) is not MirageDive || !InActionRange(MirageDive))
             return false;
 
-        if (onAoE || ignoreDoubleMirageHold || IsLoTDActive)
+        if (onAoE || ignoreDoubleMirageHold || !DRG_ST_DoubleMirage || IsLoTDActive ||
+            !ActionLearned(Nastrond) || !IsEnabled(Preset.DRG_ST_Geirskogul))
             return true;
 
-        bool diveExpiring = LocalPlayer.Status(Buffs.DiveReady).RemainingTimeOrZero() <= 1.2f &&
-                            GetCooldownRemainingTime(Geirskogul) > 3;
+        // Allow for the preceding action's lock and a queue window before Dive Ready expires.
+        float latestStart = diveReady.RemainingTimeOrZero() - (BaseAnimationLock + BaseActionQueue);
+        if (Math.Max(AnimationLock, GetCooldownRemainingTime(Geirskogul)) >= latestStart)
+            return true;
 
-        return diveExpiring || !DRG_ST_DoubleMirage;
+        if (RemainingGCD < latestStart)
+            return false;
+
+        // Last safe window: only let Geirskogul go first if we can weave both now.
+        return Service.Configuration.MaximumWeavesPerWindow < 2 ||
+               !CanDRGWeave(2 * BaseAnimationLock, forceFirst: true) ||
+               !UseGeirskogul(GeirskogulHPThreshold());
     }
 
     private static bool UseGeirskogul(int hpThreshold = 0) =>

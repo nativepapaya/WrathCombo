@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Fixes opener resource use and burst timing for SAM, RPR, MCH, DRG, DRK, AST, BRD, DNC and VPR. Long opener casts no longer time out mid-cast. BLU avoids Moon Flute without equipped burst attacks.",
+  "Changelog": "Dragoon now uses Mirage Dive early if Dive Ready would expire while waiting for Life of the Dragon.",
   "Tags": [
     "combo",
     "wrath",
