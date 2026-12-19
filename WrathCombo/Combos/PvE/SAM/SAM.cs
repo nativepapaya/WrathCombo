@@ -26,6 +26,10 @@ internal partial class SAM : Melee
 
             if (CanWeave())
             {
+                var zanshin = GetZanshinPriority();
+                if (zanshin is ZanshinPriority.Urgent)
+                    return Zanshin;
+
                 if (UseMeikyo(false))
                     return MeikyoShisui;
 
@@ -44,7 +48,7 @@ internal partial class SAM : Melee
                 if (UseSenei())
                     return Senei;
 
-                if (UseZanshin())
+                if (zanshin is ZanshinPriority.Normal)
                     return Zanshin;
 
                 if (UseShoha())
@@ -89,6 +93,10 @@ internal partial class SAM : Melee
 
             if (CanWeave())
             {
+                var zanshin = GetZanshinPriority();
+                if (zanshin is ZanshinPriority.Urgent)
+                    return Zanshin;
+
                 if (UseMeikyo(true))
                     return MeikyoShisui;
 
@@ -98,7 +106,7 @@ internal partial class SAM : Melee
                 if (UseIkishoten())
                     return Ikishoten;
 
-                if (UseZanshin())
+                if (zanshin is ZanshinPriority.Normal)
                     return Zanshin;
 
                 if (UseShoha())
@@ -150,15 +158,21 @@ internal partial class SAM : Melee
 
             if (CanWeave())
             {
+                bool useDamage = IsEnabled(Preset.SAM_ST_Adv_Damage);
+                bool holdForSenei = useDamage && IsEnabled(Preset.SAM_ST_Adv_Senei);
+                var zanshin = useDamage && IsEnabled(Preset.SAM_ST_Adv_Zanshin)
+                    ? GetZanshinPriority(holdForSenei)
+                    : ZanshinPriority.None;
+                if (zanshin is ZanshinPriority.Urgent)
+                    return Zanshin;
+
                 if (IsEnabled(Preset.SAM_ST_Adv_CDs) &&
                     IsEnabled(Preset.SAM_ST_Adv_Meikyo) &&
                     UseMeikyo(false, SAM_ST_MeikyoExecuteHP))
                     return MeikyoShisui;
 
-                if (IsEnabled(Preset.SAM_ST_Adv_Damage))
+                if (useDamage)
                 {
-                    bool holdForSenei = IsEnabled(Preset.SAM_ST_Adv_Senei);
-
                     if (holdForSenei)
                     {
                         if (UseSenei())
@@ -184,15 +198,12 @@ internal partial class SAM : Melee
                     UseIkishoten())
                     return Ikishoten;
 
-                if (IsEnabled(Preset.SAM_ST_Adv_Damage))
+                if (useDamage)
                 {
-                    bool holdForSenei = IsEnabled(Preset.SAM_ST_Adv_Senei);
-
                     if (holdForSenei && UseSenei())
                         return Senei;
 
-                    if (IsEnabled(Preset.SAM_ST_Adv_Zanshin) &&
-                        UseZanshin(holdForBurst: holdForSenei))
+                    if (zanshin is ZanshinPriority.Normal)
                         return Zanshin;
 
                     if (IsEnabled(Preset.SAM_ST_Adv_Shoha) &&
@@ -297,15 +308,21 @@ internal partial class SAM : Melee
 
             if (CanWeave())
             {
+                bool useDamage = IsEnabled(Preset.SAM_AoE_Adv_Damage);
+                bool holdForGuren = useDamage && IsEnabled(Preset.SAM_AoE_Adv_Guren);
+                var zanshin = useDamage && IsEnabled(Preset.SAM_AoE_Adv_Zanshin)
+                    ? GetZanshinPriority(holdForGuren)
+                    : ZanshinPriority.None;
+                if (zanshin is ZanshinPriority.Urgent)
+                    return Zanshin;
+
                 if (IsEnabled(Preset.SAM_AoE_Adv_CDs) &&
                     IsEnabled(Preset.SAM_AoE_Adv_Meikyo) &&
                     UseMeikyo(true))
                     return MeikyoShisui;
 
-                if (IsEnabled(Preset.SAM_AoE_Adv_Damage))
+                if (useDamage)
                 {
-                    bool holdForGuren = IsEnabled(Preset.SAM_AoE_Adv_Guren);
-
                     if (holdForGuren && UseGuren())
                         return Guren;
 
@@ -322,12 +339,9 @@ internal partial class SAM : Melee
                     UseIkishoten())
                     return Ikishoten;
 
-                if (IsEnabled(Preset.SAM_AoE_Adv_Damage))
+                if (useDamage)
                 {
-                    bool holdForGuren = IsEnabled(Preset.SAM_AoE_Adv_Guren);
-
-                    if (IsEnabled(Preset.SAM_AoE_Adv_Zanshin) &&
-                        UseZanshin(holdForBurst: holdForGuren))
+                    if (zanshin is ZanshinPriority.Normal)
                         return Zanshin;
 
                     if (holdForGuren && UseGuren())
@@ -646,6 +660,12 @@ internal partial class SAM : Melee
             if (actionID is not Shinten)
                 return actionID;
 
+            var zanshin = IsEnabled(Preset.SAM_Shinten_Zanshin)
+                ? GetZanshinPriority(holdForBurst: false)
+                : ZanshinPriority.None;
+            if (zanshin is ZanshinPriority.Urgent)
+                return Zanshin;
+
             if (IsEnabled(Preset.SAM_Shinten_Shoha) &&
                 ActionReady(Shoha) &&
                 MeditationStacks is 3)
@@ -660,12 +680,7 @@ internal partial class SAM : Melee
                 ActionReady(Senei))
                 return Senei;
 
-            if (IsEnabled(Preset.SAM_Shinten_Zanshin) &&
-                ActionReady(Zanshin) &&
-                LocalPlayer.HasStatus(Buffs.ZanshinReady))
-                return Zanshin;
-
-            return actionID;
+            return zanshin is ZanshinPriority.Normal ? Zanshin : actionID;
         }
     }
 
@@ -677,6 +692,12 @@ internal partial class SAM : Melee
         {
             if (actionID is not Kyuten)
                 return actionID;
+
+            var zanshin = IsEnabled(Preset.SAM_Kyuten_Zanshin)
+                ? GetZanshinPriority(holdForBurst: false)
+                : ZanshinPriority.None;
+            if (zanshin is ZanshinPriority.Urgent)
+                return Zanshin;
 
             if (IsEnabled(Preset.SAM_Kyuten_Shoha) &&
                 ActionReady(Shoha) &&
@@ -692,12 +713,7 @@ internal partial class SAM : Melee
                 ActionReady(Guren))
                 return Guren;
 
-            if (IsEnabled(Preset.SAM_Kyuten_Zanshin) &&
-                ActionReady(Zanshin) &&
-                LocalPlayer.HasStatus(Buffs.ZanshinReady))
-                return Zanshin;
-
-            return actionID;
+            return zanshin is ZanshinPriority.Normal ? Zanshin : actionID;
         }
     }
 

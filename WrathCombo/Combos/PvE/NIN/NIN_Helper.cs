@@ -201,14 +201,31 @@ internal partial class NIN
                                           !NIN_ST_AdvancedMode_Ninjitsus_Raiton_Pooling && !STSimpleMode || //Dont Pool because of Raiton Option
                                           NIN_ST_AdvancedMode_Ninjitsus_Raiton_Uptime && !InMeleeRange() && GetCooldownChargeRemainingTime(Ten) <= TrickCD - 10); //Uptime option
 
-    internal static bool CanUseKaton => ActionLearned(Katon) && ActionReady(Ten) &&
-                                        (!HasKassatsu || IsNotEnabled(Preset.NIN_AoE_AdvancedMode_Ninjitsus_Goka) && !STSimpleMode) &&
-                                        (TrickDebuff || //Buff Window
-                                         !ActionLearned(Huton) || //Dont Pool because of Huton not learned yet
-                                         GetCooldownChargeRemainingTime(Ten) < 1 || // Spend to avoid cap
-                                         !NIN_AoE_AdvancedMode_Ninjitsus_Katon_Pooling && !AoESimpleMode || //Dont Pool
-                                         NIN_AoE_AdvancedMode_Ninjitsus_Katon_Uptime && !InMeleeRange() &&
-                                         GetCooldownChargeRemainingTime(Ten) <= TrickCD - 10); //Uptime option
+    internal static bool CanUseKaton
+    {
+        get
+        {
+            if (!ActionLearned(Katon))
+                return false;
+
+            if (HasKassatsu)
+            {
+                if (ActionLearned(GokaMekkyaku) && (AoESimpleMode || IsEnabled(Preset.NIN_AoE_AdvancedMode_Ninjitsus_Goka)))
+                    return false;
+
+                // Kassatsu supplies the mudras even when no regular charge is ready.
+                if (ShouldSpendAoEKassatsu)
+                    return true;
+            }
+
+            return ActionReady(Ten) &&
+                   (TrickDebuff || !ActionLearned(Huton) ||
+                    GetCooldownChargeRemainingTime(Ten) < 1 ||
+                    !NIN_AoE_AdvancedMode_Ninjitsus_Katon_Pooling && !AoESimpleMode ||
+                    NIN_AoE_AdvancedMode_Ninjitsus_Katon_Uptime && !InMeleeRange() &&
+                    GetCooldownChargeRemainingTime(Ten) <= TrickCD - 10);
+        }
+    }
 
     internal static bool CanUseDoton => ActionLearned(Doton) && ActionReady(Ten) && DotonStoppedMoving && !JustUsed(Doton, 1) &&
                                         (!HasDoton || DotonRemaining <= 2) && //No doton down
@@ -221,8 +238,10 @@ internal partial class NIN
     internal static bool CanUseHyoshoRanryu => ActionLearned(HyoshoRanryu) && HasKassatsu &&
                                                (BuffWindow || IsNotEnabled(Preset.NIN_ST_AdvancedMode_TrickAttack) && !STSimpleMode || KassatsuRemaining < 3);
 
-    internal static bool CanUseGokaMekkyaku => ActionLearned(GokaMekkyaku) && HasKassatsu &&
-                                               (BuffWindow || IsNotEnabled(Preset.NIN_ST_AdvancedMode_TrickAttack) && !STSimpleMode || KassatsuRemaining < 3);
+    // Budget a weaponskill and both mudras if the burst window never arrives.
+    private static bool ShouldSpendAoEKassatsu => BuffWindow || TrickDisabledAoE || KassatsuRemaining is > 0 and <= 4;
+
+    internal static bool CanUseGokaMekkyaku => ActionLearned(GokaMekkyaku) && HasKassatsu && ShouldSpendAoEKassatsu;
 
     #endregion
 
@@ -272,6 +291,22 @@ internal partial class NIN
     #endregion
 
     #region Ninki Use Logic
+
+    private static bool TrySpendHigi(uint spender, out uint action)
+    {
+        action = 0;
+        if (gauge.Ninki < 50 || !LocalPlayer.HasStatus(Buffs.Higi, out var higi) ||
+            MudraPhase || !CanWeave() || !HasBattleTarget())
+            return false;
+
+        // Preserve normal pooling unless this is the last weave or the next Trick is too late.
+        float latestStart = higi.RemainingTimeOrZero() - (BaseAnimationLock + BaseActionQueue);
+        if (latestStart > RemainingGCD && (BuffWindow || TrickCD < latestStart))
+            return false;
+
+        action = OriginalHook(spender);
+        return action != spender && ActionReady(action) && InActionRange(action);
+    }
 
     internal static bool NinkiWillOvercap => gauge.Ninki > 50;
     internal static bool CanBunshin => CanWeave() && !MudraPhase && ActionReady(Bunshin) && gauge.Ninki >= 50;

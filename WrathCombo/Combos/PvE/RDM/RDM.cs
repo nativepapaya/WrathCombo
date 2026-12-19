@@ -108,13 +108,7 @@ internal partial class RDM : Caster
             if (CanGrandImpact)
                 return GrandImpact;
 
-            if (UseVerStone())
-                return Verstone;
-
-            if (UseVerFire())
-                return Verfire;
-
-            return OriginalHook(Jolt);
+            return UseFireStoneOrJolt();
             #endregion
         }
     }
@@ -352,15 +346,7 @@ internal partial class RDM : Caster
                 !GetPartyMembers().Any(x => x.GetRole() is CombatRole.Healer))
                 return Vercure;
 
-            if (IsEnabled(Preset.RDM_ST_FireStone))
-            {
-                if (UseVerStone())
-                    return Verstone;
-                if (UseVerFire())
-                    return Verfire;
-            }
-
-            return OriginalHook(Jolt);
+            return IsEnabled(Preset.RDM_ST_FireStone) ? UseFireStoneOrJolt() : OriginalHook(Jolt);
             #endregion
         }
     }

@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Dragoon now uses Mirage Dive early if Dive Ready would expire while waiting for Life of the Dragon.",
+  "Changelog": "Fixes nine cases where procs could expire unused on Ninja, Machinist, Red Mage, Dancer, Gunbreaker, Bard, Samurai and Summoner, including level 70 AoE rotations.",
   "Tags": [
     "combo",
     "wrath",

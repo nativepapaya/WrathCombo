@@ -2,6 +2,7 @@ using Dalamud.Game.ClientState.JobGauge.Enums;
 using Dalamud.Game.ClientState.JobGauge.Types;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.ClientState.Statuses;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -186,6 +187,31 @@ internal partial class BRD
     /// </summary>
     private static bool IsAoEEnabled(Combo flags, Preset preset) =>
         flags.HasFlag(Combo.AoE) && IsEnabled(preset);
+
+    private static bool BuffsEnabled(Combo flags) =>
+        flags.HasFlag(Combo.Simple) ||
+        IsSTEnabled(flags, Preset.BRD_Adv_Buffs) ||
+        IsAoEEnabled(flags, Preset.BRD_AoE_Adv_Buffs);
+
+    private static int BuffsThreshold(Combo flags)
+    {
+        if (flags.HasFlag(Combo.Simple))
+            return 0;
+
+        if (flags.HasFlag(Combo.ST))
+            return BRD_Adv_Buffs_SubOption == 1 || !InBossEncounter() ? BRD_Adv_Buffs_Threshold : 0;
+
+        return BRD_AoE_Adv_Buffs_SubOption == 1 || !InBossEncounter() ? BRD_AoE_Adv_Buffs_Threshold : 0;
+    }
+
+    private static (bool Raging, bool Voice, bool Barrage, bool Finale) BuffOptions(Combo flags)
+    {
+        if (flags.HasFlag(Combo.Simple))
+            return (true, true, true, true);
+
+        var options = flags.HasFlag(Combo.ST) ? BRD_Adv_Buffs_Options : BRD_AoE_Adv_Buffs_Options;
+        return (options[0], options[1], options[2], options[3]);
+    }
     #endregion
 
     #region OGCD Attacks
@@ -197,10 +223,7 @@ internal partial class BRD
              IsSTEnabled(flags, Preset.BRD_Adv_Song) ||
              IsAoEEnabled(flags, Preset.BRD_AoE_Adv_Songs);
 
-        bool buffsEnabled =
-            flags.HasFlag(Combo.Simple) ||
-            IsSTEnabled(flags, Preset.BRD_Adv_Buffs) ||
-            IsAoEEnabled(flags, Preset.BRD_AoE_Adv_Buffs);
+        bool buffsEnabled = BuffsEnabled(flags);
 
         bool oGCDEnabled =
             flags.HasFlag(Combo.Simple) ||
@@ -238,32 +261,8 @@ internal partial class BRD
 
         #region Configs
 
-        int buffsThresholdST = BRD_Adv_Buffs_SubOption == 1 || !InBossEncounter() ? BRD_Adv_Buffs_Threshold : 0; //Boss Check
-        int buffsThresholdAoE = BRD_AoE_Adv_Buffs_SubOption == 1 || !InBossEncounter() ? BRD_AoE_Adv_Buffs_Threshold : 0; //Boss Check
-        int buffsThreshold =
-            flags.HasFlag(Combo.Simple) ? 0 :
-            flags.HasFlag(Combo.ST) ? buffsThresholdST : buffsThresholdAoE;
-
-
-
-        bool ragingEnabled = flags.HasFlag(Combo.Simple) ||
-                             flags.HasFlag(Combo.ST) && BRD_Adv_Buffs_Options[0] ||
-                             flags.HasFlag(Combo.AoE) && BRD_AoE_Adv_Buffs_Options[0];
-
-        bool battleVoiceEnabled = flags.HasFlag(Combo.Simple) ||
-                                  flags.HasFlag(Combo.ST) && BRD_Adv_Buffs_Options[1] ||
-                                  flags.HasFlag(Combo.AoE) && BRD_AoE_Adv_Buffs_Options[1];
-
-        bool barrageEnabled = flags.HasFlag(Combo.Simple) ||
-                              flags.HasFlag(Combo.ST) && BRD_Adv_Buffs_Options[2] ||
-                              flags.HasFlag(Combo.AoE) && BRD_AoE_Adv_Buffs_Options[2];
-
-        bool radiantEnabled = flags.HasFlag(Combo.Simple) ||
-                              flags.HasFlag(Combo.ST) && BRD_Adv_Buffs_Options[3] ||
-                              flags.HasFlag(Combo.AoE) && BRD_AoE_Adv_Buffs_Options[3];
-
-        bool allBuffsEnabled = flags.HasFlag(Combo.Simple) ||
-                               radiantEnabled && battleVoiceEnabled && ragingEnabled && barrageEnabled;
+        var (ragingEnabled, battleVoiceEnabled, barrageEnabled, radiantEnabled) = BuffOptions(flags);
+        bool allBuffsEnabled = radiantEnabled && battleVoiceEnabled && ragingEnabled && barrageEnabled;
 
         int seconWindThreshold =
             flags.HasFlag(Combo.Simple) ? 40 :
@@ -386,7 +385,7 @@ internal partial class BRD
         #endregion
 
         #region Buffs
-        if (buffsEnabled && CanWeave() && GetTargetHPPercent() > buffsThreshold)
+        if (buffsEnabled && CanWeave() && GetTargetHPPercent() > BuffsThreshold(flags))
         {
             if (allBuffsEnabled && !SongNone && ActionLearned(MagesBallad))
             {
@@ -538,6 +537,26 @@ internal partial class BRD
     #endregion
 
     #region GCD Attacks
+    private static bool CanAlignRaging(Combo flags, float lastEncoreGCD, float finaleRemaining)
+    {
+        var ragingCD = RagingCD;
+        if (ragingCD + BaseAnimationLock >= lastEncoreGCD || !BuffsEnabled(flags) ||
+            GetTargetHPPercent() <= BuffsThreshold(flags))
+            return false;
+
+        var (raging, voice, barrage, finale) = BuffOptions(flags);
+        if (!raging)
+            return false;
+
+        // With the full buff sequence Raging must follow Battle Voice, which itself needs Finale.
+        if (!voice || !barrage || !finale || JustUsed(BattleVoice) ||
+            LocalPlayer.Status(Buffs.BattleVoice).RemainingTimeOrZero() > ragingCD)
+            return true;
+
+        var voiceCD = BattleVoiceCD;
+        return voiceCD < finaleRemaining && voiceCD + 2 * BaseAnimationLock < lastEncoreGCD;
+    }
+
     private static bool TryGCDAttacks(Combo flags, ref uint actionID)
     {
         #region Enables
@@ -555,10 +574,6 @@ internal partial class BRD
 
         bool multidotEnabled =
             flags.HasFlag(Combo.Simple) || IsSTEnabled(flags, Preset.BRD_Adv_DoT) && BRD_Adv_DoT_Options[3] || IsAoEEnabled(flags, Preset.BRD_AoE_Adv_Multidot);
-
-        bool ragingEnabled = flags.HasFlag(Combo.Simple) ||
-                             flags.HasFlag(Combo.ST) && BRD_Adv_Buffs_Options[0] ||
-                             flags.HasFlag(Combo.AoE) && BRD_AoE_Adv_Buffs_Options[0];
 
         bool radiantEncoreEnabled =
             flags.HasFlag(Combo.Simple) ||
@@ -667,6 +682,34 @@ internal partial class BRD
         }
         #endregion
 
+        bool useEncore = false;
+        if (radiantEncoreEnabled && LocalPlayer.HasStatus(Buffs.RadiantEncoreReady, out var encore))
+        {
+            var remaining = encore.RemainingTimeOrZero();
+            var queuedGCD = RemainingGCD;
+            if (remaining > queuedGCD && ActionReady(RadiantEncore))
+            {
+                var recast = ActionManager.GetAdjustedRecastTime(ActionType.Action, BurstShot) / 1000f;
+                // Allow a small margin for the next weaponskill to land before the proc expires.
+                const float margin = 0.1f;
+                var slotsAfterThis = MathF.Floor((remaining - queuedGCD - margin) / recast);
+                if (slotsAfterThis <= 0)
+                {
+                    actionID = OriginalHook(RadiantEncore);
+                    return true;
+                }
+
+                var finaleRemaining = LocalPlayer.Status(Buffs.RadiantFinale).RemainingTimeOrZero();
+                useEncore = finaleRemaining < 16 && (LocalPlayer.HasStatus(Buffs.RagingStrikes) ||
+                    !CanAlignRaging(flags, queuedGCD + slotsAfterThis * recast, finaleRemaining));
+
+                // A newly released Encore can still yield to Blast Arrow's last shot.
+                if (useEncore && apexComboEnabled && LocalPlayer.HasStatus(Buffs.BlastArrowReady, out var blast) &&
+                    blast.RemainingTimeOrZero() <= queuedGCD + recast + margin && ActionReady(BlastArrow))
+                    useEncore = false;
+            }
+        }
+
         #region ST Dot Management
         if (flags.HasFlag(Combo.ST) && stDotEnabled && GetTargetHPPercent() > ComputeHpThreshold(CurrentTarget))
         {
@@ -710,8 +753,7 @@ internal partial class BRD
             actionID = OriginalHook(StraightShot); // Use on two or less
             return true;
         }
-        if (radiantEncoreEnabled && LocalPlayer.HasStatus(Buffs.RadiantEncoreReady) && LocalPlayer.Status(Buffs.RadiantFinale).RemainingTimeOrZero() < 16 &&
-            (LocalPlayer.HasStatus(Buffs.RagingStrikes) || !ragingEnabled))
+        if (useEncore)
         {
             actionID = OriginalHook(RadiantEncore);
             return true;

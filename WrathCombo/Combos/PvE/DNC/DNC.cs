@@ -316,26 +316,8 @@ internal partial class DNC : PhysicalRanged
 
             #region GCD
 
-            // ST Technical Step
-            if (needToTech && !LocalPlayer.HasStatus(Buffs.FlourishingFinish))
-                return TechnicalStep;
-
-            // ST Last Dance
-            if (IsEnabled(Preset.DNC_ST_Adv_LD) &&
-                LocalPlayer.HasStatus(Buffs.LastDanceReady) &&
-                (
-                    // Has Tech and not-capped Esprit
-                    (LocalPlayer.HasStatus(Buffs.TechnicalFinish) &&
-                     Gauge.Esprit < 95) ||
-                    // Can't hold it for Tech
-                    !(IsOnCooldown(TechnicalStep) &&
-                      GetCooldownRemainingTime(TechnicalStep) < 20 &&
-                      LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() >
-                      GetCooldownRemainingTime(TechnicalStep) + 4) ||
-                    // Last second
-                    LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() < 4
-                ))
-                return LastDance;
+            if (LastDanceOrTechnicalStep(needToTech, IsEnabled(Preset.DNC_ST_Adv_LD), aoe: false) is { } dance)
+                return dance;
 
             // ST Standard Step (Finishing Move)
             if (needToStandardOrFinish && needToFinish && EnemyIn15Yalms)
@@ -633,25 +615,8 @@ internal partial class DNC : PhysicalRanged
 
             #region GCD
 
-            // ST Technical Step
-            if (needToTech && !LocalPlayer.HasStatus(Buffs.FlourishingFinish))
-                return TechnicalStep;
-
-            // ST Last Dance
-            if (LocalPlayer.HasStatus(Buffs.LastDanceReady) &&
-                (
-                    // Has Tech and not-capped Esprit
-                    (LocalPlayer.HasStatus(Buffs.TechnicalFinish) &&
-                     Gauge.Esprit < 95) ||
-                    // Can't hold it for Tech
-                    !(IsOnCooldown(TechnicalStep) &&
-                      GetCooldownRemainingTime(TechnicalStep) < 20 &&
-                      LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() >
-                      GetCooldownRemainingTime(TechnicalStep) + 4) ||
-                    // Last second
-                    LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() < 4
-                ))
-                return LastDance;
+            if (LastDanceOrTechnicalStep(needToTech, useLastDance: true, aoe: false) is { } dance)
+                return dance;
 
             // ST Standard Step (Finishing Move)
             if (needToStandardOrFinish && needToFinish && EnemyIn15Yalms)
@@ -911,21 +876,8 @@ internal partial class DNC : PhysicalRanged
 
             #region GCD
 
-            // AoE Technical Step
-            if (needToTech && !LocalPlayer.HasStatus(Buffs.FlourishingFinish))
-                return TechnicalStep;
-
-            // AoE Last Dance
-            if (IsEnabled(Preset.DNC_AoE_Adv_LD) && // Enabled
-                LocalPlayer.HasStatus(Buffs.LastDanceReady) && // Ready
-                (LocalPlayer.HasStatus(Buffs.TechnicalFinish) || // Has Tech
-                 !(IsOnCooldown(TechnicalStep) && // Or can't hold it for tech
-                   GetCooldownRemainingTime(TechnicalStep) < 20 &&
-                   LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() >
-                   GetCooldownRemainingTime(TechnicalStep) + 4) ||
-                 LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() <
-                 4)) // Or last second
-                return LastDance;
+            if (LastDanceOrTechnicalStep(needToTech, IsEnabled(Preset.DNC_AoE_Adv_LD), aoe: true) is { } dance)
+                return dance;
 
             // AoE Standard Step (Finishing Move)
             if (needToStandardOrFinish && needToFinish)
@@ -1163,20 +1115,8 @@ internal partial class DNC : PhysicalRanged
 
             #region GCD
 
-            // AoE Technical Step
-            if (needToTech && !LocalPlayer.HasStatus(Buffs.FlourishingFinish))
-                return TechnicalStep;
-
-            // AoE Last Dance
-            if (LocalPlayer.HasStatus(Buffs.LastDanceReady) && // Ready
-                (LocalPlayer.HasStatus(Buffs.TechnicalFinish) || // Has Tech
-                 !(IsOnCooldown(TechnicalStep) && // Or can't hold it for tech
-                   GetCooldownRemainingTime(TechnicalStep) < 20 &&
-                   LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() >
-                   GetCooldownRemainingTime(TechnicalStep) + 4) ||
-                 LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero() <
-                 4)) // Or last second
-                return LastDance;
+            if (LastDanceOrTechnicalStep(needToTech, useLastDance: true, aoe: true) is { } dance)
+                return dance;
 
             // AoE Standard Step (Finishing Move)
             if (needToStandardOrFinish && needToFinish)

@@ -50,6 +50,33 @@ internal partial class DNC
     private static bool ShouldHoldStandardForFinishingMove =>
         ActionLearned(FinishingMove) && LocalPlayer.HasStatus(Buffs.TechnicalFinish);
 
+    private static uint? LastDanceOrTechnicalStep(bool needToTech, bool useLastDance, bool aoe)
+    {
+        if (Gauge.IsDancing)
+            return null;
+
+        var startTech = needToTech && !LocalPlayer.HasStatus(Buffs.FlourishingFinish);
+        var lastDanceRemaining = useLastDance
+            ? LocalPlayer.Status(Buffs.LastDanceReady).RemainingTimeOrZero()
+            : 0;
+
+        if (lastDanceRemaining > 0)
+        {
+            var techCooldown = GetCooldownRemainingTime(TechnicalStep);
+            var holdForTech = startTech ||
+                (IsOnCooldown(TechnicalStep) && techCooldown < 20 &&
+                 !(LocalPlayer.HasStatus(Buffs.TechnicalFinish) && (aoe || Gauge.Esprit < 95)));
+
+            // Technical Step, four steps and Technical Finish lock out Last Dance.
+            const float techLockout = 1.5f + 4 * 1f + 1.5f;
+            if ((!holdForTech || lastDanceRemaining <= Math.Max(techCooldown, RemainingGCD) + techLockout + BaseActionQueue) &&
+                ActionReady(LastDance) && HasBattleTarget() && InActionRange(LastDance))
+                return LastDance;
+        }
+
+        return startTech ? TechnicalStep : null;
+    }
+
     /// <summary>
     ///     Checks if any enemy is within 8 yalms.
     /// </summary>

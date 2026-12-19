@@ -192,25 +192,24 @@ internal partial class RDM
             return 50;
         return ActionLearned(Zwerchhau) ? 35 : 20;
     }
-    internal static bool UseVerStone()
+
+    private static uint UseFireStoneOrJolt()
     {
-        if (!CanVerStone || HasDualcast || HasAccelerate || HasSwiftcast || VerStoneRemaining < 2.5 ||
-            (CanVerFire && VerFireRemaining < 10 && VerFireRemaining < VerStoneRemaining))
-            return false;
+        if (CanInstantCast)
+            return OriginalHook(Jolt);
 
-        if (BlackHigher || WhiteHigher && !CanVerFire) return true;
+        const float castWithQueue = 2.5f;
+        var stone = VerStoneRemaining;
+        var fire = VerFireRemaining;
+        if (stone < castWithQueue)
+            return fire >= castWithQueue ? Verfire : OriginalHook(Jolt);
+        if (fire < castWithQueue)
+            return Verstone;
 
-        return false;
-    }
-    internal static bool UseVerFire()
-    {
-        if (!CanVerFire || HasDualcast || HasAccelerate || HasSwiftcast || VerFireRemaining < 2.5 ||
-            (CanVerStone && VerStoneRemaining < 10 && VerStoneRemaining < VerFireRemaining))
-            return false;
+        if (stone != fire && Math.Min(stone, fire) < 10)
+            return stone < fire ? Verstone : Verfire;
 
-        if (WhiteHigher || BlackHigher && !CanVerStone) return true;
-
-        return false;
+        return BlackHigher ? Verstone : Verfire;
     }
     internal static uint UseInstantCastST(uint actionID)
     {
@@ -362,7 +361,7 @@ internal partial class RDM
             if (level == 90)
                 OpenerActions.Add(() => Resolution);
 
-            OpenerActions.Add(() => UseVerFire() ? Verfire : UseVerStone() ? Verstone : OriginalHook(Jolt));
+            OpenerActions.Add(UseFireStoneOrJolt);
             OpenerActions.Add(() => UseInstantCastST(Verthunder));
         }
     }

@@ -301,14 +301,22 @@ internal partial class SAM
          JustUsed(Senei, 20f) ||
          GetCooldownRemainingTime(Senei) <= GCD * 3);
 
-    private static bool UseZanshin(bool holdForBurst = true) =>
-        ActionReady(Zanshin) &&
-        InActionRange(Zanshin) &&
-        LocalPlayer.HasStatus(Buffs.ZanshinReady) &&
-        (!holdForBurst || !UseSenei() && !ActionReady(Senei)) &&
-        (LocalPlayer.Status(Buffs.ZanshinReady).RemainingTimeOrZero() <= 8 ||
-         JustUsed(Senei, 20f) ||
-         !holdForBurst);
+    private enum ZanshinPriority { None, Normal, Urgent }
+
+    private static ZanshinPriority GetZanshinPriority(bool holdForBurst = true)
+    {
+        float remaining = LocalPlayer.Status(Buffs.ZanshinReady).RemainingTimeOrZero();
+        if (remaining <= 0 || Kenki < 50 || !ActionReady(Zanshin) || !InActionRange(Zanshin))
+            return ZanshinPriority.None;
+
+        // Keep Senei/Guren first only if we can afford both and have another weave.
+        if (remaining <= 8)
+            return Kenki < 75 || remaining <= GCD ? ZanshinPriority.Urgent : ZanshinPriority.Normal;
+
+        return !holdForBurst || JustUsed(Senei, 20f) && !ActionReady(Senei)
+            ? ZanshinPriority.Normal
+            : ZanshinPriority.None;
+    }
 
     private static bool UseShoha(bool holdForBurst = true) =>
         ActionReady(Shoha) &&

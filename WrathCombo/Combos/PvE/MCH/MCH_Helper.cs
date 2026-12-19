@@ -167,7 +167,7 @@ internal partial class MCH
         if (!IsChainSawCD(toolHoldThreshold) || LocalPlayer.HasStatus(Buffs.ExcavatorReady))
             return false;
 
-        return !useAirAnchor || IsAirAnchorCD(toolHoldThreshold);
+        return !useAirAnchor || !ActionLearned(AirAnchor) || IsAirAnchorCD(toolHoldThreshold);
     }
 
     private static bool IsWildfireAboutToBeUsed(int wildfireHpThreshold, int wildfireBossOnlyOption) =>

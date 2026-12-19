@@ -82,10 +82,8 @@ internal partial class GNB : Tank
             if (ShouldContinue(Preset.GNB_ST_Simple, CanContinue, CanWeave()))
                 return OriginalHook(Continuation);
 
-            //Burst - at Lv100 we want to send Reign as soon as we enter No Mercy (unless we're in opener/reopener with max GF charges), else we send Gnashing Fang (since no Reign)
-            var wantGF = GetCooldownRemainingTime(GnashingFang) < 0.5f || !ActionLearned(ReignOfBeasts);
-            if (wantGF ? ShouldUseGnashingFangBurst(Preset.GNB_ST_Simple) : ShouldUseReignOfBeasts(Preset.GNB_ST_Simple))
-                return wantGF ? GnashingFang : ReignOfBeasts;
+            if (BurstStarter(Preset.GNB_ST_Simple, Preset.GNB_ST_Simple) is uint starter)
+                return starter;
 
             //Double Down
             if (ShouldUseDoubleDown(Preset.GNB_ST_Simple))
@@ -195,10 +193,8 @@ internal partial class GNB : Tank
             if (ShouldContinue(Preset.GNB_ST_Continuation, CanContinue, CanWeave()))
                 return OriginalHook(Continuation);
 
-            //Burst - at Lv100 we want to send Reign as soon as we enter No Mercy (unless we're in opener/reopener with max GF charges), else we send Gnashing Fang (since no Reign)
-            var wantGF = GetCooldownRemainingTime(GnashingFang) < 0.5f || !ActionLearned(ReignOfBeasts);
-            if (wantGF ? ShouldUseGnashingFangBurst(Preset.GNB_ST_GnashingFang) : ShouldUseReignOfBeasts(Preset.GNB_ST_Reign))
-                return wantGF ? GnashingFang : ReignOfBeasts;
+            if (BurstStarter(Preset.GNB_ST_Reign, Preset.GNB_ST_GnashingFang) is uint starter)
+                return starter;
 
             //Double Down
             if (ShouldUseDoubleDown(Preset.GNB_ST_DoubleDown))
@@ -285,8 +281,8 @@ internal partial class GNB : Tank
                 if (ShouldContinue(Preset.GNB_AoE_Simple, CanFB, CanWeave()))
                     return OriginalHook(Continuation);
 
-                if (ShouldUseReignOfBeasts(Preset.GNB_AoE_Simple))
-                    return ReignOfBeasts;
+                if (BurstStarter(Preset.GNB_AoE_Simple) is uint starter)
+                    return starter;
 
                 if (ShouldUseDoubleDown(Preset.GNB_AoE_Simple))
                     return DoubleDown;
@@ -360,8 +356,8 @@ internal partial class GNB : Tank
                 if (ShouldContinue(Preset.GNB_AoE_FatedBrand, CanFB, CanWeave()))
                     return OriginalHook(Continuation);
 
-                if (ShouldUseReignOfBeasts(Preset.GNB_AoE_Reign))
-                    return ReignOfBeasts;
+                if (BurstStarter(Preset.GNB_AoE_Reign) is uint starter)
+                    return starter;
 
                 if (ShouldUseDoubleDown(Preset.GNB_AoE_DoubleDown))
                     return DoubleDown;
@@ -440,10 +436,8 @@ internal partial class GNB : Tank
             if (ShouldContinue(Preset.GNB_GF_Continuation, CanContinue, CanWeave()))
                 return OriginalHook(Continuation);
 
-            //Burst - at Lv100 we want to send Reign as soon as we enter No Mercy (unless we're in opener/reopener with max GF charges), else we send Gnashing Fang (since no Reign)
-            var wantGF = GetCooldownRemainingTime(GnashingFang) < 0.5f || !ActionLearned(ReignOfBeasts);
-            if (wantGF ? ShouldUseGnashingFangBurst(Preset.GNB_GF_Features) : ShouldUseReignOfBeasts(Preset.GNB_GF_Reign))
-                return wantGF ? GnashingFang : ReignOfBeasts;
+            if (BurstStarter(Preset.GNB_GF_Reign, Preset.GNB_GF_Features) is uint starter)
+                return starter;
 
             //Double Down
             if (ShouldUseDoubleDown(Preset.GNB_GF_DoubleDown))
@@ -496,9 +490,8 @@ internal partial class GNB : Tank
             if (ShouldContinue(Preset.GNB_BS_Continuation, canContinue, CanWeave()))
                 return OriginalHook(Continuation);
 
-            var wantGF = GetCooldownRemainingTime(GnashingFang) < 0.5f || !ActionLearned(ReignOfBeasts);
-            if (wantGF ? ShouldUseGnashingFangBurst(Preset.GNB_BS_GnashingFang) : ShouldUseReignOfBeasts(Preset.GNB_BS_Reign))
-                return wantGF ? GnashingFang : ReignOfBeasts;
+            if (BurstStarter(Preset.GNB_BS_Reign, Preset.GNB_BS_GnashingFang) is uint starter)
+                return starter;
             if (ShouldUseDoubleDown(Preset.GNB_BS_DoubleDown))
                 return DoubleDown;
             if (ShouldUseGnashingFangFiller(Preset.GNB_BS_GnashingFang, 1))
@@ -547,8 +540,8 @@ internal partial class GNB : Tank
             if (ShouldContinue(Preset.GNB_FC_Continuation, canContinue, CanWeave()))
                 return OriginalHook(Continuation);
 
-            if (ShouldUseReignOfBeasts(Preset.GNB_FC_Reign))
-                return ReignOfBeasts;
+            if (BurstStarter(Preset.GNB_FC_Reign) is uint starter)
+                return starter;
 
             if (ShouldUseDoubleDown(Preset.GNB_FC_DoubleDown) && GNB_FC_DoubleDown_NMOnly == 0)
                 return DoubleDown;

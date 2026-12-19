@@ -69,11 +69,6 @@ internal partial class GNB : Tank
             ;
     private static bool CanContinueAny => CanContinue || CanHV || CanFB //any of the 3 continuation actions are available
             ;
-    private static bool CanReign
-        => ActionLearned(ReignOfBeasts) && //unlocked
-            GunStep == 0 && //not already in GF or Reign combos
-            LocalPlayer.HasStatus(Buffs.ReadyToReign) //has required buff
-            ;
     #endregion
 
     #region Auto Mitigation System
@@ -814,26 +809,30 @@ internal partial class GNB : Tank
         => CanUseOGCD(BowShock, preset) && //option enabled
             NMcd is < 57.5f and >= 40 //use in No Mercy window but not directly after it's used
             ;
-    private static bool ShouldUseInBurst(uint action, Preset preset, bool ready, bool overcap)
-        => IsEnabled(preset) && //option enabled
-            InActionRange(action) && //in range
-            ready && //can use
-            (JustUsed(NoMercy, 20f) || overcap) //under NM or we're close to overcapping/dropping
-            ;
-    private static bool ShouldUseReignOfBeasts(Preset preset)
-        => ShouldUseInBurst( //in burst
-            ReignOfBeasts, //action
-            preset, //preset
-            CanReign, //can use
-            StatusTime(Buffs.ReadyToReign) is <= 2.5f and not 0 //send if about to drop
-        );
-    private static bool ShouldUseGnashingFangBurst(Preset preset)
-        => ShouldUseInBurst( //in burst
-            GnashingFang, //action
-            preset, //preset
-            CanGF, //can use
-            NMcd > 7 && GetCooldownRemainingTime(GnashingFang) < 0.5f //don't use if we don't have enough time
-        );
+    private static uint? BurstStarter(Preset reignPreset, Preset? fangPreset = null)
+    {
+        if (GunStep != 0)
+            return null;
+
+        var reignLearned = ActionLearned(ReignOfBeasts);
+        var fangFull = fangPreset.HasValue && GetCooldownRemainingTime(GnashingFang) < 0.5f;
+        if (reignLearned && IsEnabled(reignPreset))
+        {
+            // A capped Gnashing Fang normally goes first, unless this queued GCD is Reign's last.
+            var remaining = StatusTime(Buffs.ReadyToReign);
+            var delay = Math.Max(0f, RemainingGCD);
+            if (remaining > delay &&
+                (remaining <= delay + GCDLength || !fangFull && JustUsed(NoMercy, 20f)) &&
+                HasBattleTarget() && InActionRange(ReignOfBeasts))
+                return ReignOfBeasts;
+        }
+
+        if (fangPreset is { } fang && (fangFull || !reignLearned) &&
+            IsEnabled(fang) && CanGF && (JustUsed(NoMercy, 20f) || fangFull && NMcd > 7))
+            return GnashingFang;
+
+        return null;
+    }
     private static bool ShouldUseGnashingFangFiller(Preset preset, int burst)
         => IsEnabled(preset) && //option enabled
             CanGF && //can use

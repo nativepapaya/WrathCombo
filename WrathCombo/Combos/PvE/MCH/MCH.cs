@@ -320,7 +320,8 @@ internal partial class MCH : PhysicalRanged
                     return OriginalHook(RookOverdrive);
 
                 if (IsEnabled(Preset.MCH_AoE_Adv_Hypercharge) &&
-                    UseHypercharge(true, MCH_AoE_AirAnchor, MCH_AoE_HyperchargeToolHold, MCH_AoE_HyperchargeHPThreshold))
+                    UseHypercharge(true, IsEnabled(Preset.MCH_AoE_Adv_Tools) && MCH_AoE_AirAnchor,
+                        MCH_AoE_HyperchargeToolHold, MCH_AoE_HyperchargeHPThreshold))
                     return Hypercharge;
 
                 if (IsEnabled(Preset.MCH_AoE_Adv_GaussRicochet) &&

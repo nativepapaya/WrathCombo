@@ -43,6 +43,9 @@ internal partial class NIN : Melee
 
             #region OGCDS
 
+            if (TrySpendHigi(Bhavacakra, out uint higi))
+                return higi;
+
             if (CanKassatsu)
                 return Kassatsu;
 
@@ -171,6 +174,9 @@ internal partial class NIN : Melee
 
             if (InCombat() && HasBattleTarget())
             {
+                if (TrySpendHigi(HellfrogMedium, out uint higi))
+                    return higi;
+
                 if (CanKassatsuAoE)
                     return Kassatsu;
 
@@ -303,6 +309,9 @@ internal partial class NIN : Melee
 
             if (InCombat() && HasBattleTarget())
             {
+                if (TrySpendHigi(Bhavacakra, out uint higi) && IsEnabled(Preset.NIN_ST_AdvancedMode_Bhavacakra))
+                    return higi;
+
                 if (IsEnabled(Preset.NIN_ST_AdvancedMode_Kassatsu) && CanKassatsu)
                     return Kassatsu;
 
@@ -461,6 +470,9 @@ internal partial class NIN : Melee
 
             if (InCombat() && HasBattleTarget())
             {
+                if (TrySpendHigi(HellfrogMedium, out uint higi) && IsEnabled(Preset.NIN_AoE_AdvancedMode_HellfrogMedium))
+                    return higi;
+
                 if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Kassatsu) && CanKassatsuAoE)
                     return Kassatsu;
 

@@ -566,6 +566,15 @@ internal partial class SMN
     #endregion
     
     #region GCD Spells
+    private static bool ShouldPadWithRuin4()
+    {
+        // After this filler GCD, the next 15s Demi phase can leave no slot for Ruin IV.
+        const float demiDuration = 15f;
+        float remainingAtCast = LocalPlayer.Status(Buffs.FurtherRuin).RemainingTimeOrZero() - RemainingGCD;
+        return remainingAtCast > 0 && remainingAtCast <= GCDTotal + demiDuration &&
+               HasBattleTarget() && ActionReady(Ruin4) && InActionRange(Ruin4);
+    }
+
     private static bool TrySummonSpells(Combo flags, ref uint actionID)
     {
         #region Enables
@@ -634,11 +643,10 @@ internal partial class SMN
         #region Call Demi Summon
         if (demiSummonEnabled && PartyInCombat() && ActionReady(OriginalHook(Aethercharge)))
         {
-            // If burst window is enabled, checks the cooldown of searing light and throws in an extra ruin if needed
-            // Drift mitigation for people with slightly higher spellspeed. (gcd < 2.48)
-            if (searingLightBurstEnabled && SearingBurstDriftCheck) 
+            // Pad for Searing Light drift at higher spell speeds (GCD < 2.48).
+            if (searingLightBurstEnabled && SearingBurstDriftCheck)
             {
-                actionID = OriginalHook(Ruin);
+                actionID = ruin4Enabled && ShouldPadWithRuin4() ? Ruin4 : OriginalHook(Ruin);
             }
             else 
             {
