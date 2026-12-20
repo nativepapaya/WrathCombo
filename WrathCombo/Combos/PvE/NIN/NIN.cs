@@ -22,16 +22,7 @@ internal partial class NIN : Melee
 
             ReportNINPositionalHints();
 
-            if (JutsuFromFlags is Rabbit or Huton or Suiton or Doton or GokaMekkyaku or HyoshoRanryu)
-                return JutsuFromFlags;
-
-            if (BlockDueToLag)
-                return All.Cease;
-
-            if (STTenChiJin(ref actionID))
-                return actionID;
-
-            if (InMudra && MudraState.ContinueCurrentMudra(ref actionID))
+            if (TryNinjaSequence(ref actionID, MudraState, onAoE: false, advanced: false))
                 return actionID;
 
             #region Special Content
@@ -151,16 +142,7 @@ internal partial class NIN : Melee
             MudraState.AssociatedPreset = Preset;
             if (!CustomActionHelper.OneButtonRotationChecker(actionID, CustomActionType.AoEDPS, DeathBlossom)) return actionID;
 
-            if (JutsuFromFlags is Rabbit or Huton or Suiton or Doton or GokaMekkyaku or HyoshoRanryu)
-                return JutsuFromFlags;
-
-            if (BlockDueToLag)
-                return All.Cease;
-
-            if (AoETenChiJin(ref actionID, false))
-                return actionID;
-
-            if (InMudra && MudraState.ContinueCurrentMudra(ref actionID))
+            if (TryNinjaSequence(ref actionID, MudraState, onAoE: true, advanced: false))
                 return actionID;
 
             #region Special Content
@@ -280,22 +262,7 @@ internal partial class NIN : Melee
 
             ReportNINPositionalHints();
 
-            if (IsEnabled(Preset.NIN_ST_AdvancedMode_BalanceOpener) &&
-                Opener().FullOpener(ref actionID))
-                return actionID;
-
-            if (IsEnabled(Preset.NIN_ST_AdvancedMode_Ninjitsus) &&
-                JutsuFromFlags is Rabbit or Huton or Suiton or Doton or GokaMekkyaku or HyoshoRanryu)
-                return JutsuFromFlags;
-
-            if (BlockDueToLag)
-                return All.Cease;
-
-            if (NIN_ST_AdvancedMode_TenChiJin_Auto &&
-                STTenChiJin(ref actionID))
-                return actionID;
-
-            if (IsEnabled(Preset.NIN_ST_AdvancedMode_Ninjitsus) && InMudra && MudraState.ContinueCurrentMudra(ref actionID))
+            if (TryNinjaSequence(ref actionID, MudraState, onAoE: false, advanced: true))
                 return actionID;
 
             #region Special Content
@@ -446,17 +413,7 @@ internal partial class NIN : Melee
             MudraState.AssociatedPreset = Preset;
             if (!CustomActionHelper.OneButtonRotationChecker(actionID, CustomActionType.AoEDPS, DeathBlossom)) return actionID;
 
-            if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Ninjitsus) &&
-                JutsuFromFlags is Rabbit or Huton or Suiton or Doton or GokaMekkyaku or HyoshoRanryu)
-                return JutsuFromFlags;
-
-            if (BlockDueToLag)
-                return All.Cease;
-
-            if (NIN_AoE_AdvancedMode_TenChiJin_Auto && AoETenChiJin(ref actionID, true))
-                return actionID;
-
-            if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Ninjitsus) && InMudra && MudraState.ContinueCurrentMudra(ref actionID))
+            if (TryNinjaSequence(ref actionID, MudraState, onAoE: true, advanced: true))
                 return actionID;
 
             #region Special Content

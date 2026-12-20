@@ -77,6 +77,8 @@ public static class ActionWatching
     private static CancellationToken token;
 
     public static bool UpdatingActions;
+    private static MudraConfirmation mudraConfirmation;
+    internal static bool AwaitingMudraEffect => mudraConfirmation.AwaitingEffect(Environment.TickCount64);
     private static bool _tainted;
     private static bool _gcdRolling;
 
@@ -257,7 +259,13 @@ public static class ActionWatching
             var actionId = header->ActionId;
             var actionType = (ActionType)header->ActionType;
             var currentTick = Environment.TickCount64;
-            var playerObjectId = LocalPlayer.GameObjectId;
+            var playerEntityId = Player.Object.EntityId;
+            int numTargets = header->NumTargets;
+            if (actionType == ActionType.Action && mudraConfirmation.TryConfirm(casterEntityId, playerEntityId, actionId,
+                header->GlobalSequence, new ReadOnlySpan<ActionEffect>(effects, numTargets * ActionEffects.MaxCount),
+                out var confirmedId, out var confirmedTarget))
+                UpdateLastUsedAction(confirmedId, actionType, confirmedTarget, 0);
+
             var partyMembers = GetPartyMembers().ToDictionary(x => x.GameObjectId);
 #if DEBUG
             var debugObjectTable = Svc.Objects;
@@ -265,7 +273,6 @@ public static class ActionWatching
 #endif
 
             // Process Effects
-            int numTargets = header->NumTargets;
             var targets = new List<(ulong id, ActionEffects effects)>(numTargets);
             var effectBlocks = (ActionEffects*)effects;
             for (int i = 0; i < numTargets; ++i)
@@ -378,7 +385,7 @@ public static class ActionWatching
                 }
             }
 
-            if (casterEntityId == Player.Object.EntityId && ((actionType == ActionType.Action && ActionSheet.TryGetValue(actionId, out var actionSheet) && actionSheet.TargetArea) || actionType == ActionType.Item))
+            if (casterEntityId == playerEntityId && ((actionType == ActionType.Action && ActionSheet.TryGetValue(actionId, out var actionSheet) && actionSheet.TargetArea) || actionType == ActionType.Item))
             {
                 UpdateLastUsedAction(actionId, actionType, 0, 0);
             }
@@ -456,6 +463,23 @@ public static class ActionWatching
         UpdatingActions = false;
     }
 
+    private static unsafe void ScheduleActionUpdate(uint actionId, ActionType actionType, ulong targetObjectId)
+    {
+        var castTime = ActionManager.GetAdjustedCastTime(actionType, actionId);
+        var delay = Math.Max(castTime - 480, 0);
+        token = source.Token;
+        UpdatingActions = true;
+        UpdateActionTask = Svc.Framework.RunOnTick(() =>
+            UpdateLastUsedAction(actionId, actionType, targetObjectId, delay),
+            TimeSpan.FromMilliseconds(delay), cancellationToken: token);
+
+        if (castTime > 0)
+        {
+            TimeLastActionUsed = DateTime.Now;
+            WrathOpener.CurrentOpener?.ProgressOpener(actionId);
+        }
+    }
+
     /// <summary> Handles logic when an action is sent. </summary>
     private unsafe static void SendActionDetour(ulong targetObjectId, ActionType actionType, uint actionId, ushort sequence, long a5, long a6, long a7, long a8, long a9)
     {
@@ -479,18 +503,8 @@ public static class ActionWatching
                     WeaveActions.Clear();
                 }
 
-                var castTime = ActionManager.GetAdjustedCastTime((ActionType)actionType, actionId);
-                token = source.Token;
-                UpdatingActions = true;
-                UpdateActionTask = Svc.Framework.RunOnTick(() =>
-                UpdateLastUsedAction(actionId, actionType, targetObjectId, Math.Max(castTime - 480, 0)),
-                TimeSpan.FromMilliseconds(Math.Max(castTime - 480, 0)), cancellationToken: token);
-
-                if (castTime > 0)
-                {
-                    TimeLastActionUsed = DateTime.Now;
-                    WrathOpener.CurrentOpener?.ProgressOpener(actionId);
-                }
+                if (!mudraConfirmation.OnSend(actionId, targetObjectId, Environment.TickCount64))
+                    ScheduleActionUpdate(actionId, actionType, targetObjectId);
 
 #if DEBUG
                 Svc.Log.Verbose(
@@ -765,8 +779,12 @@ public static class ActionWatching
 
     private static void ResetActions(ConditionFlag flag, bool value)
     {
+        if (value && flag is ConditionFlag.BetweenAreas or ConditionFlag.BetweenAreas51)
+            mudraConfirmation = default;
+
         if (flag == ConditionFlag.InCombat && !value)
         {
+            mudraConfirmation = default;
             CombatActions.Clear();
             WeaveActions.Clear();
             ActionTimestamps.Clear();
@@ -780,6 +798,7 @@ public static class ActionWatching
 
     public static void Disable()
     {
+        mudraConfirmation = default;
         ReceiveActionEffectHook.Disable();
         SendActionHook?.Disable();
         UseActionHook?.Disable();

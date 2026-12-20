@@ -24,6 +24,10 @@ public abstract class WrathOpener
 
     public void ProgressOpener(uint actionId, bool item = false)
     {
+        // A late effect can still finish a live mudra after the script has timed out.
+        if (currentState is OpenerState.FailedOpener or OpenerState.OpenerFinished)
+            return;
+
         if (item)
         {
             var normalisedAction = actionId >= 1_000_000 ? actionId -= 1_000_000 : actionId;
@@ -44,7 +48,9 @@ public abstract class WrathOpener
         }
         else
         {
-            if (actionId == CurrentOpenerAction || (AllowUpgradeSteps.Any(x => x == OpenerStep) && OriginalHook(CurrentOpenerAction) == actionId))
+            if (actionId == CurrentOpenerAction ||
+                this is NIN.NINOpenerBase && NIN.MudraSigns.Contains(actionId) && NIN.MudraToBase(actionId) == NIN.MudraToBase(CurrentOpenerAction) ||
+                AllowUpgradeSteps.Contains(OpenerStep) && OriginalHook(CurrentOpenerAction) == actionId)
             {
                 OpenerStep++;
                 if (OpenerStep > OpenerActions.Count)
@@ -309,6 +315,12 @@ public abstract class WrathOpener
                 ActionWatching.TimeSinceLastAction.TotalSeconds > Math.Max(GCDTotal, Player.Object.TotalCastTime + 0.2f) &&
                 !ActionReady(action))
             {
+                // Skipping an unconfirmed sign or ninjutsu invalidates the rest of the sequence.
+                if (this is NIN.NINOpenerBase && (NIN.MudraSigns.Contains(action) || NIN.NormalJutsus.Contains(action)))
+                {
+                    CurrentState = OpenerState.FailedOpener;
+                    return false;
+                }
                 Svc.Log.Debug($"Skipping {action.ActionName()}");
                 OpenerStep++;
                 continue;
@@ -330,8 +342,11 @@ public abstract class WrathOpener
         DelayedSecs = 0;
         SkippingStep = 0;
         StopSkippingAt = null;
+        PreviousOpenerAction = 0;
         OpenerStep = stayReady ? 1 : 0;
-        CurrentOpenerAction = stayReady ? OpenerActions[0].Invoke() : 0;
+        CurrentOpenerAction = 0;
+        if (stayReady)
+            CurrentOpenerAction = OpenerActions[0].Invoke();
         CurrentState = stayReady ? CurrentState : OpenerState.OpenerNotReady;
     }
 

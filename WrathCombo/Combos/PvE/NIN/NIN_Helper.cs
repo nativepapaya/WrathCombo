@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using WrathCombo.Combos.PvE.ALL;
+using WrathCombo.Combos.PvE.Enums;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
 using WrathCombo.Data;
@@ -22,13 +23,6 @@ internal partial class NIN
     public static bool DontCountForWeave(uint actionId) => actionId != Ninjutsu && !NormalJutsus.Contains(actionId) && !MudraSigns.Contains(actionId) && !TCJJutsus.Contains(actionId);
     internal static bool STSimpleMode => IsEnabled(Preset.NIN_ST_SimpleMode);
     internal static bool AoESimpleMode => IsEnabled(Preset.NIN_AoE_SimpleMode);
-    internal static bool BlockDueToLag
-    {
-        get
-        {
-            return IsEnabled(Preset.NIN_Anti_Rabbit) && InMudra && ActionWatching.LastAction != LastMudra && MudraSigns.Any(x => x == ActionWatching.LastAction);
-        }
-    }
 
     #region Mudra Logic
 
@@ -49,7 +43,77 @@ internal partial class NIN
     }
 
     public static uint CurrentNinjutsu => OriginalHook(Ninjutsu);
-    internal static bool InMudra => !NormalJutsus.Contains(ActionWatching.LastAction) && (JutsuFromFlags > 0 || JustUsed(Ten, 1) || JustUsed(Chi, 1) || JustUsed(Jin, 1) || JustUsed(TenCombo, 1) || JustUsed(ChiCombo, 1) || JustUsed(JinCombo, 1));
+    internal static bool InMudra => LocalPlayer.HasStatus(Buffs.Mudra);
+
+    private static bool WaitingForMudraUpdate()
+    {
+        if (ActionWatching.AwaitingMudraEffect)
+            return true;
+
+        // An effect can arrive a frame before the corresponding status change.
+        if (ActionWatching.TimeSinceLastAction.TotalSeconds >= BaseAnimationLock)
+            return false;
+
+        var last = ActionWatching.LastAction;
+        return MudraSigns.Contains(last)
+            ? MudraToBase(last) != MudraToBase(LastMudra) && !FailedJutsu
+            : NormalJutsus.Contains(last) && InMudra;
+    }
+
+    private static bool TryNinjaSequence(ref uint actionID, MudraCasting mudra, bool onAoE, bool advanced)
+    {
+        if (WaitingForMudraUpdate())
+        {
+            actionID = All.Cease;
+            return true;
+        }
+
+        if (advanced && !onAoE && IsEnabled(Preset.NIN_ST_AdvancedMode_BalanceOpener) &&
+            TryOpenerSequence(ref actionID))
+            return true;
+
+        if (onAoE
+                ? (!advanced || NIN_AoE_AdvancedMode_TenChiJin_Auto) && AoETenChiJin(ref actionID, advanced)
+                : (!advanced || NIN_ST_AdvancedMode_TenChiJin_Auto) && STTenChiJin(ref actionID))
+            return true;
+
+        return (!advanced || IsEnabled(onAoE ? Preset.NIN_AoE_AdvancedMode_Ninjitsus : Preset.NIN_ST_AdvancedMode_Ninjitsus)) &&
+               mudra.ContinueCurrentMudra(ref actionID);
+    }
+
+    private static bool TryOpenerSequence(ref uint actionID)
+    {
+        var opener = Opener();
+        var next = actionID;
+        if (!opener.FullOpener(ref next))
+            return false;
+
+        if (next != All.Cease)
+        {
+            bool afterSign = MudraSigns.Contains(opener.PreviousOpenerAction);
+            if (InMudra)
+            {
+                var ready = JutsuFromFlags;
+                if (ready == 0)
+                    next = All.Cease;
+                else if (next != ready && (ready == Rabbit || !afterSign || !MudraSigns.Contains(next) || MudraUsed(next)))
+                {
+                    // Never weave or start a second sequence on top of live signs.
+                    opener.CurrentState = OpenerState.FailedOpener;
+                    next = ready;
+                }
+            }
+            else if (afterSign || NormalJutsus.Contains(next))
+            {
+                // The sequence expired. Resume the rotation instead of using an orphaned combo sign.
+                opener.CurrentState = OpenerState.FailedOpener;
+                return false;
+            }
+        }
+
+        actionID = next;
+        return true;
+    }
 
     internal static MudraFlags Flags => LocalPlayer.HasStatus(Buffs.Mudra) ? (MudraFlags)LocalPlayer.Status(Buffs.Mudra).Param : LocalPlayer.HasStatus(Buffs.TenChiJin) ? (MudraFlags)LocalPlayer.Status(Buffs.TenChiJin).Param : MudraFlags.None;
     internal static MudraFlags FirstMudra => Flags & MudraFlags.JinFirst;
@@ -160,12 +224,13 @@ internal partial class NIN
         }
     }
 
-    internal static bool MudraUsed(uint actionId)
+    internal static bool MudraUsed(uint actionId) => MudraToBase(actionId) switch
     {
-        uint baseMudra = MudraToBase(actionId);
-
-        return baseMudra != 0 && !UnusedJutsus.Contains(baseMudra);
-    }
+        Ten => FirstMudra == MudraFlags.TenFirst || SecondMudra == MudraFlags.TenSecond || ThirdMudra == MudraFlags.TenThird,
+        Chi => FirstMudra == MudraFlags.ChiFirst || SecondMudra == MudraFlags.ChiSecond || ThirdMudra == MudraFlags.ChiThird,
+        Jin => FirstMudra == MudraFlags.JinFirst || SecondMudra == MudraFlags.JinSecond || ThirdMudra == MudraFlags.JinThird,
+        _ => false
+    };
 
     internal static uint MudraToBase(uint actionId)
     {
@@ -180,7 +245,7 @@ internal partial class NIN
         return baseMudra;
     }
     internal static bool Rabbitting => LocalPlayer.Status(Buffs.Mudra)?.Param == 255;
-    internal static bool MudraPhase => WasLastAction(Ten) || WasLastAction(Chi) || WasLastAction(Jin) || WasLastAction(TenCombo) || WasLastAction(ChiCombo) || WasLastAction(JinCombo);
+    internal static bool MudraPhase => InMudra || ActionWatching.AwaitingMudraEffect;
     internal static uint MudraCharges => GetRemainingCharges(Ten);
     internal static bool MudraAlmostReady => MudraCharges == 1 && GetCooldownChargeRemainingTime(Ten) < 3;
 
@@ -499,7 +564,22 @@ internal partial class NIN
 
         public bool ContinueCurrentMudra(ref uint actionID)
         {
-            return CurrentMudra switch
+            if (!InMudra)
+            {
+                CurrentMudra = MudraState.None;
+                return false;
+            }
+
+            var ready = JutsuFromFlags;
+            if (ready is 0 or Rabbit || ThirdMudra != MudraFlags.None)
+            {
+                actionID = ready == 0 ? All.Cease : ready;
+                return true;
+            }
+
+            // Ten → Chi can be a finished Raiton or the prefix of Suiton.
+            // Keep the intended third sign, but never start over on a live sequence.
+            bool continuing = CurrentMudra switch
             {
                 MudraState.None => false,
                 MudraState.CastingFumaShuriken => CastFumaShuriken(ref actionID),
@@ -512,6 +592,9 @@ internal partial class NIN
                 MudraState.CastingHyoshoRanryu => CastHyoshoRanryu(ref actionID),
                 _ => false
             };
+            if (!continuing || !MudraSigns.Contains(actionID) || MudraUsed(actionID))
+                actionID = ready;
+            return true;
         }
 
         #endregion
