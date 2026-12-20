@@ -10,6 +10,10 @@ You can also use `/wrath burst` (or `/wrath burst hold` / `/wrath burst resume`)
 
 Hover over the icon to see the Burst label, current state, how many options are enabled, and which commands to use. The indicator is read-only and independent of Auto-Rotation. To hide or move it, open **`/xlsettings` → Server Info Bar**.
 
+A party wipe automatically releases `/wrath burst` and `/wrath burst custom` holds for your current job. Only options the command turned off are restored. An individual death, a phase transition, or leaving combat won't release a hold. Options disabled separately with `/wrath unset` stay off.
+
+On Ninja, a held Ninki spender can still be used to prevent overcap. This doesn't release the rest of your burst or change the icon. A spender you disabled yourself stays off.
+
 You can toggle off these options with `/wrath toggle <x>` in game.
 You can find the ID or internal name to provide as `<x>` by using `/wrath list set <y>` (replace `<y>` with your current job, like `/wrath list set DRK`), or by looking at the [`Preset` File](https://github.com/PunishXIV/WrathCombo/blob/main/WrathCombo/Combos/CustomComboPreset.cs) (see [this image](https://i.imgur.com/LsJ06DW.png) for how to read this)
 

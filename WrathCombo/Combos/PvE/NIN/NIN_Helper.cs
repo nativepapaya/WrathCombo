@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using WrathCombo.Combos.PvE.ALL;
 using WrathCombo.Combos.PvE.Enums;
+using WrathCombo.Core;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
 using WrathCombo.Data;
@@ -357,11 +358,14 @@ internal partial class NIN
 
     #region Ninki Use Logic
 
+    private static bool CanTargetNinkiSpender => !MudraPhase && !LocalPlayer.HasStatus(Buffs.TenChiJin) &&
+                                                HasBattleTarget() && CurrentTarget is { IsDead: false, IsTargetable: true };
+
     private static bool TrySpendHigi(uint spender, out uint action)
     {
         action = 0;
         if (gauge.Ninki < 50 || !LocalPlayer.HasStatus(Buffs.Higi, out var higi) ||
-            MudraPhase || !CanWeave() || !HasBattleTarget())
+            !CanWeave() || !CanTargetNinkiSpender)
             return false;
 
         // Preserve normal pooling unless this is the last weave or the next Trick is too late.
@@ -373,22 +377,84 @@ internal partial class NIN
         return action != spender && ActionReady(action) && InActionRange(action);
     }
 
-    internal static bool NinkiWillOvercap => gauge.Ninki > 50;
-    internal static bool CanBunshin => CanWeave() && !MudraPhase && ActionReady(Bunshin) && gauge.Ninki >= 50;
-    internal static bool CanBhavacakra => CanWeave() && gauge.Ninki >= 50 && !MudraPhase &&
-                                          (!LocalPlayer.HasStatus(Buffs.Higi) || BuffWindow || TrickDisabledST);
-    internal static bool CanHellfrogMedium => CanWeave() && gauge.Ninki >= 50 && ActionLearned(HellfrogMedium) && !MudraPhase &&
-                                              (!LocalPlayer.HasStatus(Buffs.Higi) || BuffWindow || TrickDisabledAoE);
+    internal static bool CanBunshin => gauge.Ninki >= 50 && CanWeave() && !MudraPhase &&
+                                       !LocalPlayer.HasStatus(Buffs.TenChiJin) && ActionReady(Bunshin);
 
-    internal static bool NinkiPooling => gauge.Ninki >= NinkiPool();
-    internal static int NinkiPool()
+    private static bool TryNinki(bool onAoE, bool advanced, out uint action)
     {
-        if (MugCD < 5)
-            return 60;
-        if (GetCooldownRemainingTime(Bunshin) < 15)
-            return 85;
+        action = 0;
+        if (!CanTargetNinkiSpender)
+            return false;
+
+        bool meisui = (!advanced || IsEnabled(onAoE ? Preset.NIN_AoE_AdvancedMode_Meisui : Preset.NIN_ST_AdvancedMode_Meisui)) &&
+                      (onAoE ? CanMeisuiAoE : CanMeisui);
+        bool mugEnabled = !meisui && (!advanced ||
+            IsEnabled(onAoE ? Preset.NIN_AoE_AdvancedMode_Mug : Preset.NIN_ST_AdvancedMode_Mug) &&
+            GetTargetHPPercent() > (onAoE ? AoEMugThreshold : STMugThreshold));
+
+        if (meisui)
+            action = OriginalHook(Meisui);
+        else if (mugEnabled && (onAoE ? CanMugAoE : CanMugST) && CombatEngageDuration().TotalSeconds > 5)
+            action = OriginalHook(Mug);
+
+        int ninki = gauge.Ninki;
+        if (ninki < 50 || !ShouldSpendNinki(ninki, onAoE, advanced, mugEnabled, action))
+            return action != 0;
+
+        if (!CanWeave())
+            return false;
+
+        action = OriginalHook(!onAoE && ActionLearned(Bhavacakra) ? Bhavacakra : HellfrogMedium);
+        return ActionReady(action) && InActionRange(action);
+    }
+
+    private static bool ShouldSpendNinki(int ninki, bool onAoE, bool advanced, bool mugEnabled, uint generator)
+    {
+        var preset = onAoE ? Preset.NIN_AoE_AdvancedMode_HellfrogMedium : Preset.NIN_ST_AdvancedMode_Bhavacakra;
+        if (advanced && !IsEnabled(preset))
+        {
+            if (!(onAoE ? NIN_AoE_AdvancedMode_HellfrogMedium_Overcap : NIN_ST_AdvancedMode_Bhavacakra_Overcap) ||
+                !PresetStorage.IsBurstHeld(preset))
+                return false;
+
+            // A held spender only makes room for the next gain, not for the whole burst.
+            return generator switch
+            {
+                Meisui => ninki > 50,
+                Dokumori => ninki > 60,
+                _ => ninki >= 100 - NextWeaponskillNinki(onAoE)
+            };
+        }
+
+        if (generator == Meisui)
+            return ninki > 50;
+        if (generator == Dokumori && ninki > 50)
+            return true;
+        if (LocalPlayer.HasStatus(Buffs.Higi) && !BuffWindow && !(onAoE ? TrickDisabledAoE : TrickDisabledST))
+            return false;
+
+        return advanced && !(onAoE ? NIN_AoE_AdvancedMode_HellfrogMedium_Pooling : NIN_ST_AdvancedMode_Bhavacakra_Pooling) ||
+               ninki >= NinkiPool(onAoE, advanced, mugEnabled);
+    }
+
+    private static int NextWeaponskillNinki(bool onAoE)
+    {
+        int gain = 5;
+        if (!onAoE && ComboAction == GustSlash && ComboTimer > 1f)
+            gain = TraitLevelChecked(Traits.ShukihoIII) ? 15 : TraitLevelChecked(Traits.ShukihoII) ? 10 : 5;
+
+        return LocalPlayer.HasStatus(Buffs.Bunshin) ? gain + 5 : gain;
+    }
+
+    private static int NinkiPool(bool onAoE, bool advanced, bool mugEnabled)
+    {
         if (TrickDebuff)
             return 50;
+        if (mugEnabled && TraitLevelChecked(Traits.MugMastery) && ActionLearned(Dokumori) && MugCD < 5)
+            return 60;
+        if (ActionLearned(Bunshin) && (!advanced || IsEnabled(onAoE ? Preset.NIN_AoE_AdvancedMode_Bunshin : Preset.NIN_ST_AdvancedMode_Bunshin)) &&
+            GetCooldownRemainingTime(Bunshin) < 15)
+            return 85;
         if (LocalPlayer.HasStatus(Buffs.Bunshin))
             return ComboAction == GustSlash ? 65 : 85;
         return ComboAction == GustSlash ? 80 : 90;
@@ -1461,6 +1527,8 @@ internal partial class NIN
     {
         public const uint
             EnhancedKasatsu = 250,
+            ShukihoII = 280,
+            ShukihoIII = 439,
             MugMastery = 585;
     }
 

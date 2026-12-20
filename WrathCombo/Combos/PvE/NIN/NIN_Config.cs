@@ -39,6 +39,7 @@ internal partial class NIN
             NIN_Opener_Potion = new("NIN_Opener_Potion"),
             NIN_Opener_PrepullBlock = new("NIN_Opener_PrepullBlock", true),
             NIN_ST_AdvancedMode_Bhavacakra_Pooling = new("Ninki_BhavaPooling"),
+            NIN_ST_AdvancedMode_Bhavacakra_Overcap = new("Ninki_BhavaOvercap", true),
             NIN_ST_AdvancedMode_TrueNorth = new("NIN_ST_AdvancedMode_TrueNorth"),
             NIN_ST_AdvancedMode_ShadeShiftRaidwide = new("NIN_ST_AdvancedMode_ShadeShiftRaidwide"),
             NIN_ST_AdvancedMode_ForkedRaiju = new("NIN_ST_AdvancedMode_ForkedRaiju"),
@@ -49,6 +50,7 @@ internal partial class NIN
             NIN_AoE_AdvancedMode_Ninjitsus_Katon_Uptime = new("NIN_AoE_AdvancedMode_Ninjitsus_Katon_Uptime"),
             NIN_AoE_AdvancedMode_TenChiJin_Auto = new("NIN_AoE_AdvancedMode_TenChiJin_Auto"),
             NIN_AoE_AdvancedMode_HellfrogMedium_Pooling = new("Ninki_HellfrogPooling"),
+            NIN_AoE_AdvancedMode_HellfrogMedium_Overcap = new("Ninki_HellfrogOvercap", true),
             NIN_AoE_AdvancedMode_ShadeShiftRaidwide = new("NIN_AoE_AdvancedMode_ShadeShiftRaidwide"),
             NIN_HideMug_TrickAfterMug = new("NIN_HideMug_TrickAfterMug"),
             NIN_HideMug_ToggleLevelCheck = new("NIN_HideMug_ToggleLevelCheck"),
@@ -132,6 +134,8 @@ internal partial class NIN
 
                 case Preset.NIN_ST_AdvancedMode_Bhavacakra:
                     DrawAdditionalBoolChoice(NIN_ST_AdvancedMode_Bhavacakra_Pooling, "Bhavacakra Pooling", "Will pool Ninki for the buff windows, while preventing overcap");
+                    DrawAdditionalBoolChoice(NIN_ST_AdvancedMode_Bhavacakra_Overcap, "Prevent Ninki overcap during burst holds",
+                        "While a burst command holds Bhavacakra, spend only near the cap or before Dokumori or Meisui would overflow Ninki.");
                     break;
 
                 case Preset.NIN_ST_AdvancedMode_Raiju:
@@ -229,6 +233,8 @@ internal partial class NIN
 
                 case Preset.NIN_AoE_AdvancedMode_HellfrogMedium:
                     DrawAdditionalBoolChoice(NIN_AoE_AdvancedMode_HellfrogMedium_Pooling, "Hellfrog Pooling", "Will pool Ninki for the buff windows, while preventing overcap");
+                    DrawAdditionalBoolChoice(NIN_AoE_AdvancedMode_HellfrogMedium_Overcap, "Prevent Ninki overcap during burst holds",
+                        "While a burst command holds Hellfrog Medium, spend only near the cap or before Dokumori or Meisui would overflow Ninki.");
                     break;
 
                 #endregion

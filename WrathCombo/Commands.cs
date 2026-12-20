@@ -337,6 +337,8 @@ public partial class WrathCombo
         if (target == all)
         {
             Service.Configuration.EnabledActions.Clear();
+            Service.Configuration.HeldBurstPresets.Clear();
+            Service.Configuration.Save();
             DuoLog.Information("All unset");
         }
         else
@@ -905,14 +907,7 @@ public partial class WrathCombo
             bool toggle = !hold && !resume;
 
             foreach (var preset in presetsToToggle.Select(x => x.Key))
-            {
-                if (hold)
-                    PresetStorage.DisablePreset(preset, ConfigChangeSource.Command);
-                if (resume)
-                    PresetStorage.EnablePreset(preset, ConfigChangeSource.Command);
-                if (toggle)
-                    PresetStorage.TogglePreset(preset, ConfigChangeSource.Command);
-            }
+                PresetStorage.SetBurstEnabled(preset, resume || toggle && !PresetStorage.IsEnabled(preset));
             SetBurstDtrScope(job, custom: true);
             DuoLog.Information($"{job} Burst Custom {(toggle ? "TOGGLED" : resume ? "RESUMED" : "HELD")}");
             return;
@@ -933,12 +928,7 @@ public partial class WrathCombo
         };
 
         foreach (var preset in presets)
-        {
-            if (enable)
-                PresetStorage.EnablePreset(preset, ConfigChangeSource.Command);
-            else
-                PresetStorage.DisablePreset(preset, ConfigChangeSource.Command);
-        }
+            PresetStorage.SetBurstEnabled(preset, enable);
 
         SetBurstDtrScope(job, custom: false);
         DuoLog.Information($"{job} Burst {(enable ? "RESUMED" : "HELD")}");

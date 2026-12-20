@@ -1,4 +1,5 @@
-﻿using Dalamud.Game.Gui.Dtr;
+﻿using Dalamud.Game.DutyState;
+using Dalamud.Game.Gui.Dtr;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
@@ -267,6 +268,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
         if (Svc.ClientState.IsLoggedIn) ResetFeatures();
 
         Svc.Framework.Update += OnFrameworkUpdate;
+        Svc.DutyState.DutyWiped += OnDutyWiped;
         Svc.ClientState.TerritoryChanged += ClientState_TerritoryChanged;
         Svc.Toasts.ErrorToast += OnErrorToast;
 
@@ -336,6 +338,17 @@ public sealed partial class WrathCombo : IDalamudPlugin
         {
             e.Log();
         }
+    }
+
+    private void OnDutyWiped(IDutyStateEventArgs _)
+    {
+        // During the fade-out the player object may already be unavailable.
+        var job = Player.Available ? Player.Job : JobID;
+        if (job is null || Svc.ClientState.IsPvP || !PresetStorage.ResumeBurstAfterWipe(job.Value))
+            return;
+
+        InvalidateBurstDtr();
+        Svc.Log.Information($"{job} burst holds released after duty wipe.");
     }
 
     private void ClientState_TerritoryChanged(uint territoryId)
@@ -521,6 +534,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
         Svc.DtrBar.Remove("Wrath Combo Opener");
         Configuration.ConfigChanged -= DebugFile.LoggingConfigChanges;
         Svc.Framework.Update -= OnFrameworkUpdate;
+        Svc.DutyState.DutyWiped -= OnDutyWiped;
         Svc.ClientState.TerritoryChanged -= ClientState_TerritoryChanged;
         Svc.PluginInterface.UiBuilder.OpenConfigUi -= OnOpenConfigUi;
         Svc.PluginInterface.UiBuilder.Draw -= DrawUI;

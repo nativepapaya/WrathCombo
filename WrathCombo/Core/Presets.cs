@@ -1,4 +1,5 @@
 ﻿using ECommons;
+using ECommons.ExcelServices;
 using ECommons.Logging;
 using System;
 using System.Collections.Frozen;
@@ -409,6 +410,8 @@ internal static class PresetStorage
         if (!Service.Configuration.EnabledActions.Add(preset))
             return false;
 
+        Service.Configuration.HeldBurstPresets.Remove(preset);
+
         // Handle Parents and Conflicts
         if (GetParent(preset) is not null)
             EnableParentPresets(preset);
@@ -434,20 +437,65 @@ internal static class PresetStorage
         GetPresetByInt(preset) is { } pre &&
         EnablePreset(pre, source);
 
-    public static bool DisablePreset
-        (Preset preset, ConfigChangeSource? source = null)
+    internal static bool IsBurstHeld(Preset preset) =>
+        Service.Configuration.HeldBurstPresets.Contains(preset) &&
+        !ShouldBeHidden(preset) && P.UIHelper.PresetControlled(preset) is null;
+
+    internal static void SetBurstEnabled(Preset preset, bool enabled)
     {
-        // Bail if already satisfied
-        if (!Service.Configuration.EnabledActions.Remove(preset))
+        if (enabled)
+            EnablePreset(preset, ConfigChangeSource.Command);
+        else
+            DisablePreset(preset, ConfigChangeSource.Command, burstHold: true);
+    }
+
+    internal static bool ResumeBurstAfterWipe(Job job)
+    {
+        var config = Service.Configuration;
+        if (config.HeldBurstPresets.Count == 0)
             return false;
 
-        // Notify of change and save
-        Service.Configuration.TriggerUserConfigChanged(
-            ConfigChangeType.Preset, source ?? ConfigChangeSource.UI,
-            preset.ToString(), false);
-        P.IPCSearch.UpdateActiveJobPresets();
-        Service.Configuration.Save();
+        // Restore the original checkboxes, not the whole group. EnablePreset would
+        // also turn on parents the player may have disabled since the hold.
+        var held = config.HeldBurstPresets.Where(p => p.Attributes()?.JobInfo?.Job == job).ToArray();
+        if (held.Length == 0)
+            return false;
 
+        foreach (var preset in held)
+        {
+            config.HeldBurstPresets.Remove(preset);
+            config.EnabledActions.Add(preset);
+        }
+        foreach (var preset in held)
+            config.TriggerUserConfigChanged(ConfigChangeType.Preset, ConfigChangeSource.AutomaticReaction,
+                preset.ToString(), true);
+
+        P.IPCSearch.UpdateActiveJobPresets();
+        config.Save();
+        return true;
+    }
+
+    public static bool DisablePreset
+        (Preset preset, ConfigChangeSource? source = null) =>
+        DisablePreset(preset, source ?? ConfigChangeSource.UI, burstHold: false);
+
+    private static bool DisablePreset(Preset preset, ConfigChangeSource source, bool burstHold)
+    {
+        var config = Service.Configuration;
+        if (!config.EnabledActions.Remove(preset))
+        {
+            // An explicit /wrath unset while held must survive the next wipe.
+            if (!burstHold && config.HeldBurstPresets.Remove(preset))
+                config.Save();
+            return false;
+        }
+
+        if (burstHold)
+            config.HeldBurstPresets.Add(preset);
+
+        config.TriggerUserConfigChanged(ConfigChangeType.Preset, source, preset.ToString(), false);
+        P.IPCSearch.UpdateActiveJobPresets();
+        config.Save();
         return true;
     }
 

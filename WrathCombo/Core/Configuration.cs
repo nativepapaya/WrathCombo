@@ -509,5 +509,9 @@ public partial class Configuration : IPluginConfiguration
     public Dictionary<Preset, bool> BurstPresets = [];
     public Dictionary<Job, bool> BurstDtrCustom = [];
 
+    // Only options actually turned off by a burst command, not ordinary disabled presets.
+    [JsonProperty]
+    internal HashSet<Preset> HeldBurstPresets { get; set; } = [];
+
     #endregion
 }

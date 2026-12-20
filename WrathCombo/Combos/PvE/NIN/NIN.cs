@@ -52,14 +52,8 @@ internal partial class NIN : Melee
             if (CanAssassinate)
                 return OriginalHook(Assassinate);
 
-            if (CanMeisui)
-                return NinkiWillOvercap ? OriginalHook(Bhavacakra) : OriginalHook(Meisui);
-
-            if (CanBhavacakra && NinkiPooling)
-                return ActionLearned(Bhavacakra) ? OriginalHook(Bhavacakra) : OriginalHook(HellfrogMedium);
-
-            if (CanMugST && CombatEngageDuration().TotalSeconds > 5)
-                return NinkiWillOvercap && TraitLevelChecked(Traits.MugMastery) ? OriginalHook(Bhavacakra) : OriginalHook(Mug);
+            if (TryNinki(onAoE: false, advanced: false, out uint ninkiAction))
+                return ninkiAction;
 
             if (CanTrickST && CombatEngageDuration().TotalSeconds > 5)
                 return OriginalHook(TrickAttack);
@@ -174,14 +168,8 @@ internal partial class NIN : Melee
                 if (CanAssassinateAoE)
                     return OriginalHook(Assassinate);
 
-                if (CanMeisuiAoE)
-                    return NinkiWillOvercap ? OriginalHook(HellfrogMedium) : OriginalHook(Meisui);
-
-                if (CanHellfrogMedium && NinkiPooling)
-                    return OriginalHook(HellfrogMedium);
-
-                if (CanMugAoE && CombatEngageDuration().TotalSeconds > 5)
-                    return NinkiWillOvercap && TraitLevelChecked(Traits.MugMastery) ? OriginalHook(HellfrogMedium) : OriginalHook(Mug);
+                if (TryNinki(onAoE: true, advanced: false, out uint ninkiAction))
+                    return ninkiAction;
 
                 if (CanTrickAoE && CombatEngageDuration().TotalSeconds > 5)
                     return OriginalHook(TrickAttack);
@@ -294,21 +282,8 @@ internal partial class NIN : Melee
                 if (IsEnabled(Preset.NIN_ST_AdvancedMode_Assassinate) && CanAssassinate)
                     return OriginalHook(Assassinate);
 
-                if (IsEnabled(Preset.NIN_ST_AdvancedMode_Meisui) && CanMeisui)
-                    return NinkiWillOvercap && IsEnabled(Preset.NIN_ST_AdvancedMode_Bhavacakra)
-                        ? OriginalHook(Bhavacakra)
-                        : OriginalHook(Meisui);
-
-                if (IsEnabled(Preset.NIN_ST_AdvancedMode_Bhavacakra) && CanBhavacakra &&
-                    (NinkiPooling || !NIN_ST_AdvancedMode_Bhavacakra_Pooling))
-                    return ActionLearned(Bhavacakra) ? OriginalHook(Bhavacakra) : OriginalHook(HellfrogMedium);
-
-                if (IsEnabled(Preset.NIN_ST_AdvancedMode_Mug) && CanMugST && CombatEngageDuration().TotalSeconds > 5 &&
-                    GetTargetHPPercent() > STMugThreshold)
-                    return NinkiWillOvercap &&
-                           TraitLevelChecked(Traits.MugMastery) &&
-                           IsEnabled(Preset.NIN_ST_AdvancedMode_Bhavacakra)
-                        ? OriginalHook(Bhavacakra) : OriginalHook(Mug);
+                if (TryNinki(onAoE: false, advanced: true, out uint ninkiAction))
+                    return ninkiAction;
 
                 if (IsEnabled(Preset.NIN_ST_AdvancedMode_TrickAttack) && CanTrickST && CombatEngageDuration().TotalSeconds > 5 &&
                     GetTargetHPPercent() > STTrickThreshold)
@@ -445,22 +420,8 @@ internal partial class NIN : Melee
                 if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Assassinate) && CanAssassinateAoE)
                     return OriginalHook(Assassinate);
 
-                if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Meisui) && CanMeisuiAoE)
-                    return NinkiWillOvercap && IsEnabled(Preset.NIN_AoE_AdvancedMode_HellfrogMedium)
-                        ? OriginalHook(HellfrogMedium)
-                        : OriginalHook(Meisui);
-
-                if (IsEnabled(Preset.NIN_AoE_AdvancedMode_HellfrogMedium) && CanHellfrogMedium &&
-                    (NinkiPooling || !NIN_AoE_AdvancedMode_HellfrogMedium_Pooling))
-                    return OriginalHook(HellfrogMedium);
-
-                if (IsEnabled(Preset.NIN_AoE_AdvancedMode_Mug) && CanMugAoE && CombatEngageDuration().TotalSeconds > 5 &&
-                    GetTargetHPPercent() > AoEMugThreshold)
-                    return NinkiWillOvercap &&
-                           TraitLevelChecked(Traits.MugMastery) &&
-                           IsEnabled(Preset.NIN_AoE_AdvancedMode_HellfrogMedium)
-                        ? OriginalHook(HellfrogMedium)
-                        : OriginalHook(Mug);
+                if (TryNinki(onAoE: true, advanced: true, out uint ninkiAction))
+                    return ninkiAction;
 
                 if (IsEnabled(Preset.NIN_AoE_AdvancedMode_TrickAttack) && CanTrickAoE && CombatEngageDuration().TotalSeconds > 5 &&
                     GetTargetHPPercent() > AoETrickThreshold)
