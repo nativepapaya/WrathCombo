@@ -1,6 +1,7 @@
 using Dalamud.Game.ClientState.JobGauge.Types;
 using Dalamud.Game.ClientState.Statuses;
 using ECommons.GameHelpers;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -10,6 +11,7 @@ using WrathCombo.Combos.PvE.Enums;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
 using WrathCombo.Extensions;
+using WrathCombo.Services;
 using static WrathCombo.Combos.PvE.BLM.Config;
 using static WrathCombo.CustomComboNS.Functions.CustomComboFunctions;
 namespace WrathCombo.Combos.PvE;
@@ -306,11 +308,61 @@ internal partial class BLM
 
     #endregion
 
-    #region ST Weaves
+    #region Amplifier
 
-    private static bool UseAmplifier(bool onAoE = false) =>
-        ActionReady(Amplifier) &&
-        (onAoE ? PolyglotTimer >= 20 : !IsPolyglotCapped);
+    private enum AmplifierPlan { Normal, SaveLast, MakeRoom, CreateWeave }
+
+    private static bool HasAmplifierRoom(float untilNextSpend)
+    {
+        // Leave room for a natural tick that would arrive before we could spend again.
+        int freeSlots = MaxPolyglot - PolyglotStacks;
+        return freeSlots > 1 || freeSlots == 1 && Gauge.EnochianTimer > (untilNextSpend + BaseActionQueue) * 1000f;
+    }
+
+    private static bool UseAmplifier() =>
+        ActionReady(Amplifier) && HasAmplifierRoom(RemainingGCD);
+
+    private static AmplifierPlan PlanAmplifier(uint spender)
+    {
+        if (RemainingGCD > BaseActionQueue || !HasPolyglot || !ActionLearned(Amplifier) ||
+            !InCombat() || !(IsInFirePhase || IsInIcePhase) || Service.Configuration.MaximumWeavesPerWindow == 0)
+            return AmplifierPlan.Normal;
+
+        // The next instant spell must leave enough time for Amplifier's animation lock.
+        float cooldown = GetCooldownRemainingTime(Amplifier);
+        float gcd = GCD;
+        float nextWindowEnd = RemainingGCD + gcd;
+        if (cooldown + BaseAnimationLock >= nextWindowEnd)
+            return PolyglotStacks == 1 && cooldown + BaseAnimationLock < nextWindowEnd + gcd
+                ? AmplifierPlan.SaveLast
+                : AmplifierPlan.Normal;
+
+        if (cooldown <= 0 && !ActionReady(Amplifier) ||
+            !HasBattleTarget() || !InActionRange(spender) || !ActionReady(spender))
+            return AmplifierPlan.Normal;
+
+        if (!HasAmplifierRoom(nextWindowEnd))
+            return AmplifierPlan.MakeRoom;
+
+        // Don't chain reserved spenders if the previous weave was missed.
+        return JustUsed(spender, gcd + BaseActionQueue)
+            ? AmplifierPlan.Normal
+            : AmplifierPlan.CreateWeave;
+    }
+
+    private static unsafe uint WithAmplifierWeave(uint action, uint spender, AmplifierPlan plan)
+    {
+        if (plan != AmplifierPlan.CreateWeave || action == All.Cease)
+            return action;
+
+        // Keep a natural weave (e.g. Paradox, Despair or a Triplecast spell) when possible.
+        float cast = ActionManager.GetAdjustedCastTime(ActionType.Action, action) / 1000f;
+        return cast + BaseAnimationLock >= GCD ? spender : action;
+    }
+
+    #endregion
+
+    #region ST Weaves
 
     private static bool UseLeyLines(
         int minCharges = 1,
@@ -452,11 +504,6 @@ internal partial class BLM
 
     private static bool UsePolyglotOvercap() =>
         OvercapPolyglotProtection;
-
-    private static bool UseAmplifierXeno() =>
-        ActionLearned(Amplifier) &&
-        GetCooldownRemainingTime(Amplifier) < 5 &&
-        IsPolyglotCapped;
 
     private static bool UseMovementGcd(ref uint actionID, bool useConfiguredPriority = false)
     {

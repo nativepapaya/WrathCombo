@@ -42,26 +42,24 @@ internal partial class BLM : Caster
                     return Role.Addle;
             }
 
+            AmplifierPlan plan = PlanAmplifier(Xenoglossy);
+            if (plan == AmplifierPlan.MakeRoom || UsePolyglotOvercap())
+                return PolyglotSpell;
+
             if (UseScathe())
                 return Scathe;
-
-            if (UsePolyglotOvercap())
-                return PolyglotSpell;
 
             if (UseThunder())
                 return OriginalHook(Thunder);
 
-            if (UseAmplifierXeno())
-                return Xenoglossy;
-
             if (UseMovementGcd(ref actionID))
                 return actionID;
 
-            if (IsInFirePhase && UseFirePhaseGcd(ref actionID))
-                return actionID;
+            if (IsInFirePhase && UseFirePhaseGcd(ref actionID, usePolyglot: plan != AmplifierPlan.SaveLast))
+                return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
             if (IsInIcePhase && UseIcePhaseGcd(ref actionID))
-                return actionID;
+                return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
             if (UseOutOfPhaseGcd(ref actionID))
                 return actionID;
@@ -84,6 +82,9 @@ internal partial class BLM : Caster
 
             if (CanWeave())
             {
+                if (UseAmplifier())
+                    return Amplifier;
+
                 if (UseAoETriplecastMovement())
                     return Triplecast;
 
@@ -93,9 +94,6 @@ internal partial class BLM : Caster
                 if (UseAoETranspose())
                     return Transpose;
 
-                if (UseAmplifier(onAoE: true))
-                    return Amplifier;
-
                 if (UseLeyLines(
                     0,
                     false,
@@ -104,10 +102,11 @@ internal partial class BLM : Caster
                     return LeyLines;
             }
 
-            if (UseAoEPolyglotOvercap())
+            AmplifierPlan plan = PlanAmplifier(Foul);
+            if (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap())
                 return Foul;
 
-            if (UseAoEPolyglot())
+            if (plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
                 return Foul;
 
             if (UseAoEThunder())
@@ -117,10 +116,10 @@ internal partial class BLM : Caster
                 return OriginalHook(Blizzard);
 
             if (IsInFirePhase && UseAoEFirePhaseGcd(ref actionID))
-                return actionID;
+                return WithAmplifierWeave(actionID, Foul, plan);
 
             if (IsInIcePhase && UseAoEIcePhaseGcd(ref actionID))
-                return actionID;
+                return WithAmplifierWeave(actionID, Foul, plan);
 
             return OriginalHook(Blizzard2);
         }
@@ -154,9 +153,10 @@ internal partial class BLM : Caster
                     BLM_ST_ManawardSolo))
                 return Manaward;
 
+            bool useAmplifier = IsEnabled(Preset.BLM_ST_Amplifier);
             if (CanWeave())
             {
-                if (IsEnabled(Preset.BLM_ST_Amplifier) && UseAmplifier())
+                if (useAmplifier && UseAmplifier())
                     return Amplifier;
 
                 if (IsEnabled(Preset.BLM_ST_LeyLines) &&
@@ -192,17 +192,14 @@ internal partial class BLM : Caster
                     return Role.Addle;
             }
 
-            if (IsEnabled(Preset.BLM_ST_UsePolyglot) && UsePolyglotOvercap())
+            bool usePolyglot = IsEnabled(Preset.BLM_ST_UsePolyglot);
+            AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(Xenoglossy) : AmplifierPlan.Normal;
+            if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UsePolyglotOvercap()))
                 return PolyglotSpell;
 
             if (IsEnabled(Preset.BLM_ST_Thunder) &&
                 UseThunder(ThunderHPThreshold(), BLM_ST_ThunderRefresh))
                 return OriginalHook(Thunder);
-
-            if (IsEnabled(Preset.BLM_ST_Amplifier) &&
-                IsEnabled(Preset.BLM_ST_UsePolyglot) &&
-                UseAmplifierXeno())
-                return Xenoglossy;
 
             if (IsEnabled(Preset.BLM_ST_Movement) &&
                 UseMovementGcd(ref actionID, true))
@@ -214,15 +211,15 @@ internal partial class BLM : Caster
                     IsEnabled(Preset.BLM_ST_FlareStar),
                     IsEnabled(Preset.BLM_ST_Despair),
                     IsEnabled(Preset.BLM_ST_Transpose),
-                    IsEnabled(Preset.BLM_ST_UsePolyglot),
+                    usePolyglot && plan != AmplifierPlan.SaveLast,
                     false,
                     BLM_ST_PolyglotMovement,
                     BLM_ST_PolyglotSaveUsage))
-                return actionID;
+                return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
             if (IsInIcePhase &&
                 UseIcePhaseGcd(ref actionID, IsEnabled(Preset.BLM_ST_Transpose)))
-                return actionID;
+                return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
             if (UseOutOfPhaseGcd(ref actionID))
                 return actionID;
@@ -243,8 +240,12 @@ internal partial class BLM : Caster
             if (ContentSpecificActions.TryGet(ref actionID, out uint contentAction))
                 return contentAction;
 
+            bool useAmplifier = IsEnabled(Preset.BLM_AoE_Amplifier);
             if (CanWeave())
             {
+                if (useAmplifier && UseAmplifier())
+                    return Amplifier;
+
                 if (IsEnabled(Preset.BLM_AoE_Movement) && UseAoETriplecastMovement())
                     return Triplecast;
 
@@ -253,9 +254,6 @@ internal partial class BLM : Caster
 
                 if (IsEnabled(Preset.BLM_AoE_Transpose) && UseAoETranspose())
                     return Transpose;
-
-                if (IsEnabled(Preset.BLM_AoE_Amplifier) && UseAmplifier(onAoE: true))
-                    return Amplifier;
 
                 if (IsEnabled(Preset.BLM_AoE_LeyLines) &&
                     UseLeyLines(
@@ -266,10 +264,12 @@ internal partial class BLM : Caster
                     return LeyLines;
             }
 
-            if (IsEnabled(Preset.BLM_AoE_UsePolyglot) && UseAoEPolyglotOvercap())
+            bool usePolyglot = IsEnabled(Preset.BLM_AoE_UsePolyglot);
+            AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(Foul) : AmplifierPlan.Normal;
+            if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap()))
                 return Foul;
 
-            if (IsEnabled(Preset.BLM_AoE_UsePolyglot) && UseAoEPolyglot())
+            if (usePolyglot && plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
                 return Foul;
 
             if (IsEnabled(Preset.BLM_AoE_Thunder) && UseAoEThunder(BLM_AoE_ThunderHP))
@@ -287,7 +287,7 @@ internal partial class BLM : Caster
                     BLM_AoE_TriplecastHoldCharges,
                     useTranspose,
                     !useTranspose))
-                return actionID;
+                return WithAmplifierWeave(actionID, Foul, plan);
 
             if (IsInIcePhase &&
                 UseAoEIcePhaseGcd(
@@ -296,7 +296,7 @@ internal partial class BLM : Caster
                     !useTranspose,
                     IsEnabled(Preset.BLM_AoE_Blizzard4Sub),
                     true))
-                return actionID;
+                return WithAmplifierWeave(actionID, Foul, plan);
 
             return OriginalHook(Blizzard2);
         }

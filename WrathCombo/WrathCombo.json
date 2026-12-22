@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Black Mage’s level 100 openers now recover from interrupted Fire IV casts instead of getting stuck on Flare Star. The single-target rotation builds Umbral Hearts before returning to fire, even after Sleep.",
+  "Changelog": "Black Mage now times Xenoglossy and Foul to weave Amplifier sooner. The rotation can use a saved stack when Amplifier can replace it, while still protecting against Polyglot overcap.",
   "Tags": [
     "combo",
     "wrath",
