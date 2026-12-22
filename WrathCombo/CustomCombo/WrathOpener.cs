@@ -21,8 +21,11 @@ public abstract class WrathOpener
     private OpenerState currentState = OpenerState.OpenerNotReady;
     private int openerStep;
     private static WrathOpener? currentOpener;
+    private uint lastEffectSequence;
 
-    public void ProgressOpener(uint actionId, bool item = false)
+    internal virtual bool RequiresActionEffect(uint actionId) => false;
+
+    public void ProgressOpener(uint actionId, bool item = false, uint? effectSequence = null)
     {
         // A late effect can still finish a live mudra after the script has timed out.
         if (currentState is OpenerState.FailedOpener or OpenerState.OpenerFinished)
@@ -48,6 +51,17 @@ public abstract class WrathOpener
         }
         else
         {
+            // A cast counted on its effect must not also advance on send (including instant casts).
+            if (RequiresActionEffect(actionId) != effectSequence.HasValue)
+                return;
+
+            if (effectSequence is uint sequence && sequence != 0)
+            {
+                if (lastEffectSequence != 0 && unchecked((int)(sequence - lastEffectSequence)) <= 0)
+                    return;
+                lastEffectSequence = sequence;
+            }
+
             if (actionId == CurrentOpenerAction ||
                 this is NIN.NINOpenerBase && NIN.MudraSigns.Contains(actionId) && NIN.MudraToBase(actionId) == NIN.MudraToBase(CurrentOpenerAction) ||
                 AllowUpgradeSteps.Contains(OpenerStep) && OriginalHook(CurrentOpenerAction) == actionId)
@@ -342,6 +356,7 @@ public abstract class WrathOpener
         DelayedSecs = 0;
         SkippingStep = 0;
         StopSkippingAt = null;
+        lastEffectSequence = 0;
         PreviousOpenerAction = 0;
         OpenerStep = stayReady ? 1 : 0;
         CurrentOpenerAction = 0;
@@ -413,7 +428,8 @@ public abstract class WrathOpener
     {
         if (CurrentOpener?.CurrentState is OpenerState.OpenerReady or OpenerState.InOpener)
         {
-            if (CurrentOpener?.OpenerStep > 1 && interruptedAction == CurrentOpener.PreviousOpenerAction)
+            if (CurrentOpener?.OpenerStep > 1 && interruptedAction == CurrentOpener.PreviousOpenerAction &&
+                !CurrentOpener.RequiresActionEffect(interruptedAction))
                 CurrentOpener.OpenerStep -= 1;
         }
     }

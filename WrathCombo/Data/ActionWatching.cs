@@ -261,6 +261,10 @@ public static class ActionWatching
             var currentTick = Environment.TickCount64;
             var playerEntityId = Player.Object.EntityId;
             int numTargets = header->NumTargets;
+            if (actionType == ActionType.Action && casterEntityId == playerEntityId && numTargets > 0 &&
+                WrathOpener.CurrentOpener is { } opener && opener.CurrentOpenerAction == actionId)
+                opener.ProgressOpener(actionId, effectSequence: header->GlobalSequence);
+
             if (actionType == ActionType.Action && mudraConfirmation.TryConfirm(casterEntityId, playerEntityId, actionId,
                 header->GlobalSequence, new ReadOnlySpan<ActionEffect>(effects, numTargets * ActionEffects.MaxCount),
                 out var confirmedId, out var confirmedTarget))

@@ -140,7 +140,7 @@ internal partial class BLM : Caster
                 return actionID;
 
             if (IsEnabled(Preset.BLM_ST_Opener) &&
-                Opener().FullOpener(ref actionID))
+                TryOpenerSequence(ref actionID))
                 return actionID;
 
             if (ContentSpecificActions.TryGet(ref actionID, out uint contentAction))

@@ -6,6 +6,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using WrathCombo.Combos.PvE.ALL;
+using WrathCombo.Combos.PvE.Enums;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
 using WrathCombo.Extensions;
@@ -97,6 +98,9 @@ internal partial class BLM
 
     private static bool IsUmbralHeartCapped =>
         UmbralHearts is 3;
+
+    private static bool NeedsUmbralHearts =>
+        !IsUmbralHeartCapped && ActionLearned(Blizzard4);
 
     private static bool IsEndOfIcePhaseAoE =>
         IsInIcePhase && IsUmbralHeartCapped && TraitLevelChecked(Traits.EnhancedAstralFire);
@@ -221,13 +225,22 @@ internal partial class BLM
 
     private static bool UseIcePhaseGcd(ref uint actionID, bool useTranspose = true)
     {
-        if (UmbralHearts is 3 && UmbralIceStacks is 3 && IsParadoxActive)
+        bool needsHearts = NeedsUmbralHearts;
+        if (UmbralIceStacks is 3 && needsHearts)
+        {
+            // Cast tracking can lead the gauge. Briefly suppress a duplicate, then
+            // keep Blizzard IV selected even if crowd control blocks readiness.
+            actionID = JustUsed(Blizzard4, BaseAnimationLock) ? All.Cease : Blizzard4;
+            return true;
+        }
+
+        if (IsUmbralHeartCapped && UmbralIceStacks is 3 && IsParadoxActive)
         {
             actionID = OriginalHook(Blizzard);
             return true;
         }
 
-        if (MP.Full || JustUsed(Blizzard4))
+        if (!needsHearts && (MP.Full || JustUsed(Blizzard4)))
         {
             if (ActionLearned(Fire3))
             {
@@ -257,9 +270,17 @@ internal partial class BLM
             return true;
         }
 
-        if (ActionReady(BlizzardSpam))
+        uint blizzard = BlizzardSpam;
+        if (ActionReady(blizzard))
         {
-            actionID = BlizzardSpam;
+            actionID = blizzard;
+            return true;
+        }
+
+        // At UI1/2, don't let a readiness gap fall through to out-of-phase Fire III.
+        if (needsHearts)
+        {
+            actionID = Blizzard3;
             return true;
         }
 
@@ -374,7 +395,7 @@ internal partial class BLM
         if (!IsInIcePhase)
             return false;
 
-        if (useTranspose && MP.Full && JustUsed(Paradox) && ActionReady(Transpose))
+        if (useTranspose && MP.Full && JustUsed(Paradox) && !NeedsUmbralHearts && ActionReady(Transpose))
         {
             actionID = Transpose;
             return true;
@@ -708,6 +729,31 @@ internal partial class BLM
 
     #region Openers
 
+    private static bool TryOpenerSequence(ref uint actionID)
+    {
+        var opener = Opener();
+        var next = actionID;
+        if (!opener.FullOpener(ref next))
+            return false;
+
+        if (next == FlareStar && !CanFlareStar())
+        {
+            // Gauge updates can follow the spell effect. Decide only when the next GCD can queue.
+            if (RemainingGCD > BaseActionQueue)
+                next = All.Cease;
+            else if (IsInFirePhase && ActionReady(Fire4))
+                next = Fire4; // Keep the Flare Star step pending until the gauge is full.
+            else
+            {
+                opener.CurrentState = OpenerState.FailedOpener;
+                return false;
+            }
+        }
+
+        actionID = next;
+        return true;
+    }
+
     internal static WrathOpener Opener()
     {
         if (Lvl70.LevelChecked)
@@ -742,6 +788,10 @@ internal partial class BLM
         public override int MaxOpenerLevel => 100;
 
         public override Preset Preset => Preset.BLM_ST_Opener;
+
+        // The level 100 sequences depend on these spells actually building or spending stacks.
+        internal override bool RequiresActionEffect(uint actionId) =>
+            MinOpenerLevel == 100 && actionId is Fire4 or Flare or FlareStar or Blizzard4;
 
         internal override UserData ContentCheckConfig => BLM_Balance_Content;
         internal override bool IncludePot => BLM_Opener_Potion;
