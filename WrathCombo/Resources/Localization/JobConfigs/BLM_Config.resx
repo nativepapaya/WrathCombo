@@ -204,6 +204,6 @@ Will Use {0} / {1} if selected above.</value>
     <value>Automatic Thunder timing</value>
   </data>
   <data name="AutomaticThunderTimingDesc" xml:space="preserve">
-    <value>Uses your current spell GCD to reapply Thunder as close as possible to expiry. Also adjusts the Thunder refresh in level 100 openers. Disable to use your saved threshold in seconds and fixed opener timing.</value>
+    <value>Uses your spell GCD to refresh Thunder close to expiry during the normal rotation. Disable to use your saved timer. Opener timing is always fixed.</value>
   </data>
 </root>

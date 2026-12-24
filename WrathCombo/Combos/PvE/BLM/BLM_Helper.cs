@@ -839,13 +839,7 @@ internal partial class BLM
         if (!opener.FullOpener(ref next))
             return false;
 
-        // Move the second Thunder among the post-Manafont spells. It doesn't
-        // consume the pending scripted spell or count as an Astral Soul builder.
-        if (opener is BLMLvl100Opener && opener.OpenerStep is >= 15 and <= 26 &&
-            next is Fire4 or FlareStar or Paradox or Flare or Despair &&
-            BLM_ST_ThunderAuto && UseAdvancedThunder())
-            next = HighThunder;
-        else if (next == FlareStar && !CanFlareStar())
+        if (next == FlareStar && !CanFlareStar())
         {
             // Gauge updates can follow the spell effect. Decide only when the next GCD can queue.
             if (RemainingGCD > BaseActionQueue)
@@ -1020,13 +1014,7 @@ internal partial class BLM
         ];
     }
 
-    internal abstract class BLMLvl100Opener : BLMOpenerBase
-    {
-        // Keep the first application and the original timing in manual mode.
-        protected BLMLvl100Opener() => SkipSteps.Add(([19], () => BLM_ST_ThunderAuto));
-    }
-
-    internal class BLMStandardOpener : BLMLvl100Opener
+    internal class BLMStandardOpener : BLMOpenerBase
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
@@ -1066,7 +1054,7 @@ internal partial class BLM
         ];
     }
 
-    internal class BLMFlareOpener : BLMLvl100Opener
+    internal class BLMFlareOpener : BLMOpenerBase
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
