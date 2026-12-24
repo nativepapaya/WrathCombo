@@ -200,4 +200,10 @@ Will Use {0} / {1} if selected above.</value>
   <data name="OnlyTriggerGroupwideDesc" xml:space="preserve">
     <value>Will only use {0} when groupwide damage is incoming</value>
   </data>
+  <data name="AutomaticThunderTiming" xml:space="preserve">
+    <value>Automatic Thunder timing</value>
+  </data>
+  <data name="AutomaticThunderTimingDesc" xml:space="preserve">
+    <value>Uses your current spell GCD to reapply Thunder as close as possible to expiry. Also adjusts the Thunder refresh in level 100 openers. Disable to use your saved threshold in seconds and fixed opener timing.</value>
+  </data>
 </root>

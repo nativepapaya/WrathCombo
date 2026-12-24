@@ -120,18 +120,34 @@ internal partial class BLM
     private static IStatus? ThunderDebuffAoE =>
         CurrentTarget.Status(ThunderList[OriginalHook(Thunder2)]);
 
-    private static bool UseThunder(int hpThreshold = 0, float dotRefresh = 5f)
-    {
-        uint dotAction = OriginalHook(Thunder);
-        ThunderList.TryGetValue(dotAction, out ushort dotDebuffID);
-        float dotRemaining = CurrentTarget.Status(dotDebuffID).RemainingTimeOrZero();
+    private static bool UseAdvancedThunder() =>
+        IsEnabled(Preset.BLM_ST_Thunder) &&
+        UseThunder(ThunderHPThreshold(), BLM_ST_ThunderAuto ? null : BLM_ST_ThunderRefresh.Value);
 
-        return ActionReady(dotAction) &&
-               CurrentTarget.CanApplyStatus(dotDebuffID) &&
-               !JustUsedOn(dotAction, CurrentTarget, 5f) &&
-               HasBattleTarget() &&
-               GetTargetHPPercent() > hpThreshold &&
-               dotRemaining <= dotRefresh;
+    private static bool UseThunder(int hpThreshold = 0, float? dotRefresh = null) =>
+        ThunderDue(OriginalHook(Thunder), hpThreshold, dotRefresh);
+
+    private static bool ThunderDue(uint spell, int hpThreshold, float? manualRefresh = null)
+    {
+        if (!HasBattleTarget() || !LocalPlayer.HasStatus(Buffs.Thunderhead) ||
+            !ActionReady(spell) || GetTargetHPPercent() <= hpThreshold ||
+            JustUsedOn(spell, CurrentTarget, 5f) || !CurrentTarget.CanApplyStatus(ThunderList[spell]))
+            return false;
+
+        // Both forms replace the same caster's DoT, including when switching ST/AoE.
+        var dot = ThunderDebuffST ?? ThunderDebuffAoE;
+        if (dot is null)
+            return true;
+
+        float remaining = dot.RemainingTimeOrZero();
+        if (manualRefresh is float seconds)
+            return remaining <= seconds;
+
+        // Thunder lands about 0.76s after the instant cast. Choose the closer of
+        // this GCD and the next, counting down the queue lead only once.
+        const float applicationDelay = 0.76f;
+        float earliestCast = Math.Max(RemainingGCD, AnimationLock);
+        return remaining <= earliestCast + applicationDelay + GCD * 0.5f;
     }
 
     internal static int ThunderHPThreshold()
@@ -142,14 +158,9 @@ internal partial class BLM
         return BLM_ST_ThunderTrashHPOption;
     }
 
-    private static bool UseAoEThunder(int hpThreshold = 0, float dotRefresh = 3f) =>
-        ActionLearned(OriginalHook(Thunder2)) && LocalPlayer.HasStatus(Buffs.Thunderhead) &&
-        CurrentTarget.CanApplyStatus(ThunderList[OriginalHook(Thunder2)]) &&
-        GetTargetHPPercent() > hpThreshold &&
+    private static bool UseAoEThunder(int hpThreshold = 0) =>
         (!IsInIcePhase || JustUsedFreezeOrBlizzard || IsEndOfIcePhaseAoE || !ActionReady(Freeze)) &&
-        (ThunderDebuffAoE is null && ThunderDebuffST is null ||
-         ThunderDebuffAoE?.RemainingTime <= dotRefresh ||
-         ThunderDebuffST?.RemainingTime <= dotRefresh);
+        ThunderDue(OriginalHook(Thunder2), hpThreshold);
 
     #endregion
 
@@ -375,9 +386,63 @@ internal partial class BLM
         (allowMoving || !IsMoving() && TimeStoodStill > TimeSpan.FromSeconds(timeStillSeconds)) &&
         GetTargetHPPercent() > hpThreshold;
 
+    private static bool UseManafont(
+        ref uint actionID,
+        bool canWeave,
+        bool amplify,
+        bool usePolyglot = true,
+        bool advanced = false)
+    {
+        int weaveLimit = Service.Configuration.MaximumWeavesPerWindow;
+        if (weaveLimit == 0 || !ActionLearned(Manafont))
+            return false;
+
+        bool ready = ActionReady(Manafont);
+        if (canWeave && ready)
+        {
+            actionID = Manafont;
+            return true;
+        }
+
+        float cooldown = GetCooldownRemainingTime(Manafont);
+        if (!ready && (cooldown <= 0 || Services.ActionRequestIPC.ActionRequestIPCProvider.GetArtificialCooldown(ActionType.Action, Manafont) > 0))
+            return false;
+
+        // Keep the current weave free if Manafont will fit. Don't spend a GCD just to wait.
+        float remaining = RemainingGCD;
+        if (canWeave && cooldown + BaseAnimationLock < remaining)
+        {
+            if (amplify && CanWeave(2 * BaseAnimationLock, weaveLimit - 1))
+                return false;
+
+            actionID = All.Cease;
+            return true;
+        }
+
+        // Only the spell immediately after Despair can borrow a reserved stack.
+        if (amplify || !WasLastSpell(Despair) || cooldown + BaseAnimationLock >= remaining + GCD ||
+            !HasBattleTarget())
+            return false;
+
+        if (advanced ? UseAdvancedThunder() : UseThunder())
+        {
+            uint thunder = OriginalHook(Thunder);
+            if (InActionRange(thunder))
+            {
+                actionID = thunder;
+                return true;
+            }
+        }
+
+        if (!usePolyglot || !HasPolyglot || !ActionReady(Xenoglossy) || !InActionRange(Xenoglossy))
+            return false;
+
+        actionID = Xenoglossy;
+        return true;
+    }
+
     private static bool UseEndOfFireWeave(
         ref uint actionID,
-        bool useManafont = true,
         bool useSwiftcast = true,
         bool useTriplecast = true,
         bool triplecastIgnoreLeyLines = true,
@@ -386,15 +451,6 @@ internal partial class BLM
         bool transposeIncludeLowMp = false,
         uint fallbackWhenNoTranspose = 0)
     {
-        if (!IsEndOfFirePhase)
-            return false;
-
-        if (useManafont && ActionReady(Manafont))
-        {
-            actionID = Manafont;
-            return true;
-        }
-
         if (useSwiftcast &&
             ActionReady(Role.Swiftcast) && JustUsed(Despair) &&
             GetCooldownRemainingTime(Manafont) > GCD &&
@@ -783,7 +839,13 @@ internal partial class BLM
         if (!opener.FullOpener(ref next))
             return false;
 
-        if (next == FlareStar && !CanFlareStar())
+        // Move the second Thunder among the post-Manafont spells. It doesn't
+        // consume the pending scripted spell or count as an Astral Soul builder.
+        if (opener is BLMLvl100Opener && opener.OpenerStep is >= 15 and <= 26 &&
+            next is Fire4 or FlareStar or Paradox or Flare or Despair &&
+            BLM_ST_ThunderAuto && UseAdvancedThunder())
+            next = HighThunder;
+        else if (next == FlareStar && !CanFlareStar())
         {
             // Gauge updates can follow the spell effect. Decide only when the next GCD can queue.
             if (RemainingGCD > BaseActionQueue)
@@ -958,7 +1020,13 @@ internal partial class BLM
         ];
     }
 
-    internal class BLMStandardOpener : BLMOpenerBase
+    internal abstract class BLMLvl100Opener : BLMOpenerBase
+    {
+        // Keep the first application and the original timing in manual mode.
+        protected BLMLvl100Opener() => SkipSteps.Add(([19], () => BLM_ST_ThunderAuto));
+    }
+
+    internal class BLMStandardOpener : BLMLvl100Opener
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
@@ -998,7 +1066,7 @@ internal partial class BLM
         ];
     }
 
-    internal class BLMFlareOpener : BLMOpenerBase
+    internal class BLMFlareOpener : BLMLvl100Opener
     {
         public override List<Func<uint>> OpenerActions { get; set; } =
         [

@@ -105,6 +105,24 @@ namespace WrathCombo.Resources.Localization.JobConfigs {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Automatic Thunder timing.
+        /// </summary>
+        internal static string AutomaticThunderTiming {
+            get {
+                return ResourceManager.GetString("AutomaticThunderTiming", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Uses your current spell GCD to reapply Thunder as close as possible to expiry. Also adjusts the Thunder refresh in level 100 openers. Disable to use your saved threshold in seconds and fixed opener timing..
+        /// </summary>
+        internal static string AutomaticThunderTimingDesc {
+            get {
+                return ResourceManager.GetString("AutomaticThunderTimingDesc", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Do not use while under the effect of {0}.
         ///This is the recommended behaviour..
         /// </summary>

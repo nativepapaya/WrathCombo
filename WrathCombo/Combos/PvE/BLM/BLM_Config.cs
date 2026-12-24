@@ -154,8 +154,12 @@ internal partial class BLM
                     DrawSliderInt(0, 100, BLM_ST_ThunderTrashHPOption,
                         Generics.NonBossHpPercent);
 
-                    DrawRoundedSliderFloat(0, 5, BLM_ST_ThunderRefresh,
-                        Generics.DoTSecondsRemainingZeroDisable);
+                    DrawAdditionalBoolChoice(BLM_ST_ThunderAuto,
+                        BLM_Config.AutomaticThunderTiming, BLM_Config.AutomaticThunderTimingDesc);
+
+                    if (!BLM_ST_ThunderAuto)
+                        DrawRoundedSliderFloat(0, 5, BLM_ST_ThunderRefresh,
+                            Generics.DoTSecondsRemainingZeroDisable);
                     break;
 
                 case Preset.BLM_ST_Manaward:
@@ -340,6 +344,7 @@ internal partial class BLM
             BLM_Fire1_Despair = new("BLM_Fire1_Despair"),
             BLM_Blizzard3_Despair = new("BLM_Blizzard3_Despair"),
             BLM_Fire4_Fire3 = new("BLM_Fire4_Fire3"),
+            BLM_ST_ThunderAuto = new("BLM_ST_ThunderAuto", true),
             BLM_ST_ManawardSolo = new("BLM_ST_ManawardSolo");
 
         public static UserBoolArray

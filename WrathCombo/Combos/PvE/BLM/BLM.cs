@@ -24,15 +24,21 @@ internal partial class BLM : Caster
             if (UseManaward())
                 return Manaward;
 
-            if (CanWeave())
+            bool canWeave = CanWeave();
+            bool amplify = canWeave && UseAmplifier();
+            bool endOfFire = (canWeave || WasLastSpell(Despair)) && IsEndOfFirePhase;
+            if (endOfFire && UseManafont(ref actionID, canWeave, amplify))
+                return actionID;
+
+            if (canWeave)
             {
-                if (UseAmplifier())
+                if (amplify)
                     return Amplifier;
 
                 if (UseLeyLines(allowMoving: false, timeStillSeconds: 2.5))
                     return LeyLines;
 
-                if (UseEndOfFireWeave(ref actionID, fallbackWhenNoTranspose: Blizzard))
+                if (endOfFire && UseEndOfFireWeave(ref actionID, fallbackWhenNoTranspose: Blizzard))
                     return actionID;
 
                 if (UseIceWeave(ref actionID))
@@ -106,11 +112,11 @@ internal partial class BLM : Caster
             if (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap())
                 return Foul;
 
-            if (plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
-                return Foul;
-
             if (UseAoEThunder())
                 return OriginalHook(Thunder2);
+
+            if (plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
+                return Foul;
 
             if (UseAoEParadoxFiller())
                 return OriginalHook(Blizzard);
@@ -154,9 +160,17 @@ internal partial class BLM : Caster
                 return Manaward;
 
             bool useAmplifier = IsEnabled(Preset.BLM_ST_Amplifier);
-            if (CanWeave())
+            bool usePolyglot = IsEnabled(Preset.BLM_ST_UsePolyglot);
+            bool canWeave = CanWeave();
+            bool amplify = canWeave && useAmplifier && UseAmplifier();
+            bool endOfFire = (canWeave || WasLastSpell(Despair)) && IsEndOfFirePhase;
+            if (endOfFire && IsEnabled(Preset.BLM_ST_Manafont) &&
+                UseManafont(ref actionID, canWeave, amplify, usePolyglot, advanced: true))
+                return actionID;
+
+            if (canWeave)
             {
-                if (useAmplifier && UseAmplifier())
+                if (amplify)
                     return Amplifier;
 
                 if (IsEnabled(Preset.BLM_ST_LeyLines) &&
@@ -167,9 +181,8 @@ internal partial class BLM : Caster
                         LeyLinesHPThreshold))
                     return LeyLines;
 
-                if (UseEndOfFireWeave(
+                if (endOfFire && UseEndOfFireWeave(
                     ref actionID,
-                    IsEnabled(Preset.BLM_ST_Manafont),
                     IsEnabled(Preset.BLM_ST_Swiftcast),
                     IsEnabled(Preset.BLM_ST_Triplecast),
                     BLM_ST_Triplecast_WhenToUse == 0,
@@ -192,13 +205,11 @@ internal partial class BLM : Caster
                     return Role.Addle;
             }
 
-            bool usePolyglot = IsEnabled(Preset.BLM_ST_UsePolyglot);
             AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(Xenoglossy) : AmplifierPlan.Normal;
             if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UsePolyglotOvercap()))
                 return PolyglotSpell;
 
-            if (IsEnabled(Preset.BLM_ST_Thunder) &&
-                UseThunder(ThunderHPThreshold(), BLM_ST_ThunderRefresh))
+            if (UseAdvancedThunder())
                 return OriginalHook(Thunder);
 
             if (IsEnabled(Preset.BLM_ST_Movement) &&
@@ -269,11 +280,11 @@ internal partial class BLM : Caster
             if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap()))
                 return Foul;
 
-            if (usePolyglot && plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
-                return Foul;
-
             if (IsEnabled(Preset.BLM_AoE_Thunder) && UseAoEThunder(BLM_AoE_ThunderHP))
                 return OriginalHook(Thunder2);
+
+            if (usePolyglot && plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
+                return Foul;
 
             if (IsEnabled(Preset.BLM_AoE_ParadoxFiller) && UseAoEParadoxFiller())
                 return OriginalHook(Blizzard);
