@@ -48,14 +48,15 @@ internal partial class BLM : Caster
                     return Role.Addle;
             }
 
-            AmplifierPlan plan = PlanAmplifier(Xenoglossy);
+            ThunderTiming thunder = SingleTargetThunder();
+            AmplifierPlan plan = PlanAmplifier(Xenoglossy, thunder == ThunderTiming.NextGcd);
             if (plan == AmplifierPlan.MakeRoom || UsePolyglotOvercap())
                 return PolyglotSpell;
 
             if (UseScathe())
                 return Scathe;
 
-            if (UseThunder())
+            if (thunder == ThunderTiming.Now)
                 return OriginalHook(Thunder);
 
             if (UseMovementGcd(ref actionID))
@@ -205,11 +206,14 @@ internal partial class BLM : Caster
                     return Role.Addle;
             }
 
-            AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(Xenoglossy) : AmplifierPlan.Normal;
+            ThunderTiming thunder = SingleTargetThunder(advanced: true);
+            AmplifierPlan plan = useAmplifier && usePolyglot
+                ? PlanAmplifier(Xenoglossy, thunder == ThunderTiming.NextGcd)
+                : AmplifierPlan.Normal;
             if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UsePolyglotOvercap()))
                 return PolyglotSpell;
 
-            if (UseAdvancedThunder())
+            if (thunder == ThunderTiming.Now)
                 return OriginalHook(Thunder);
 
             if (IsEnabled(Preset.BLM_ST_Movement) &&

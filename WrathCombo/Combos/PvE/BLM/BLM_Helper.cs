@@ -120,34 +120,42 @@ internal partial class BLM
     private static IStatus? ThunderDebuffAoE =>
         CurrentTarget.Status(ThunderList[OriginalHook(Thunder2)]);
 
-    private static bool UseAdvancedThunder() =>
-        IsEnabled(Preset.BLM_ST_Thunder) &&
-        UseThunder(ThunderHPThreshold(), BLM_ST_ThunderAuto ? null : BLM_ST_ThunderRefresh.Value);
+    private enum ThunderTiming { NotDue, Now, NextGcd }
 
-    private static bool UseThunder(int hpThreshold = 0, float? dotRefresh = null) =>
-        ThunderDue(OriginalHook(Thunder), hpThreshold, dotRefresh);
+    private static ThunderTiming SingleTargetThunder(bool advanced = false)
+    {
+        if (advanced && !IsEnabled(Preset.BLM_ST_Thunder))
+            return ThunderTiming.NotDue;
 
-    private static bool ThunderDue(uint spell, int hpThreshold, float? manualRefresh = null)
+        return GetThunderTiming(OriginalHook(Thunder), advanced ? ThunderHPThreshold() : 0,
+            advanced && !BLM_ST_ThunderAuto ? BLM_ST_ThunderRefresh.Value : null);
+    }
+
+    private static ThunderTiming GetThunderTiming(uint spell, int hpThreshold, float? manualRefresh = null)
     {
         if (!HasBattleTarget() || !LocalPlayer.HasStatus(Buffs.Thunderhead) ||
             !ActionReady(spell) || GetTargetHPPercent() <= hpThreshold ||
             JustUsedOn(spell, CurrentTarget, 5f) || !CurrentTarget.CanApplyStatus(ThunderList[spell]))
-            return false;
+            return ThunderTiming.NotDue;
 
         // Both forms replace the same caster's DoT, including when switching ST/AoE.
         var dot = ThunderDebuffST ?? ThunderDebuffAoE;
         if (dot is null)
-            return true;
+            return ThunderTiming.Now;
 
         float remaining = dot.RemainingTimeOrZero();
         if (manualRefresh is float seconds)
-            return remaining <= seconds;
+            return remaining <= seconds ? ThunderTiming.Now : ThunderTiming.NotDue;
 
-        // Thunder lands about 0.76s after the instant cast. Choose the closer of
-        // this GCD and the next, counting down the queue lead only once.
+        // Thunder lands about 0.76s after the instant cast. Use the same midpoint
+        // for the next GCD forecast without counting the queue lead twice.
         const float applicationDelay = 0.76f;
-        float earliestCast = Math.Max(RemainingGCD, AnimationLock);
-        return remaining <= earliestCast + applicationDelay + GCD * 0.5f;
+        float gcd = GCD;
+        float threshold = Math.Max(RemainingGCD, AnimationLock) + applicationDelay + gcd * 0.5f;
+        if (remaining <= threshold)
+            return ThunderTiming.Now;
+
+        return remaining <= threshold + gcd ? ThunderTiming.NextGcd : ThunderTiming.NotDue;
     }
 
     internal static int ThunderHPThreshold()
@@ -160,7 +168,7 @@ internal partial class BLM
 
     private static bool UseAoEThunder(int hpThreshold = 0) =>
         (!IsInIcePhase || JustUsedFreezeOrBlizzard || IsEndOfIcePhaseAoE || !ActionReady(Freeze)) &&
-        ThunderDue(OriginalHook(Thunder2), hpThreshold);
+        GetThunderTiming(OriginalHook(Thunder2), hpThreshold) == ThunderTiming.Now;
 
     #endregion
 
@@ -333,7 +341,7 @@ internal partial class BLM
     private static bool UseAmplifier() =>
         ActionReady(Amplifier) && HasAmplifierRoom(RemainingGCD);
 
-    private static AmplifierPlan PlanAmplifier(uint spender)
+    private static AmplifierPlan PlanAmplifier(uint spender, bool thunderNextGcd = false)
     {
         if (RemainingGCD > BaseActionQueue || !HasPolyglot || !ActionLearned(Amplifier) ||
             !InCombat() || !(IsInFirePhase || IsInIcePhase) || Service.Configuration.MaximumWeavesPerWindow == 0)
@@ -343,10 +351,22 @@ internal partial class BLM
         float cooldown = GetCooldownRemainingTime(Amplifier);
         float gcd = GCD;
         float nextWindowEnd = RemainingGCD + gcd;
-        if (cooldown + BaseAnimationLock >= nextWindowEnd)
-            return PolyglotStacks == 1 && cooldown + BaseAnimationLock < nextWindowEnd + gcd
-                ? AmplifierPlan.SaveLast
-                : AmplifierPlan.Normal;
+        float weaveEnd = cooldown + BaseAnimationLock;
+        if (weaveEnd >= nextWindowEnd)
+        {
+            float followingWindowEnd = nextWindowEnd + gcd;
+            if (weaveEnd >= followingWindowEnd)
+                return AmplifierPlan.Normal;
+
+            // Spend now if waiting for Thunder's weave would force Xenoglossy
+            // into its GCD. Include the natural Polyglot tick before that weave ends.
+            if (thunderNextGcd && !HasAmplifierRoom(followingWindowEnd) &&
+                ActionReady(spender) && InActionRange(spender) &&
+                Services.ActionRequestIPC.ActionRequestIPCProvider.GetArtificialCooldown(ActionType.Action, Amplifier) <= 0)
+                return AmplifierPlan.MakeRoom;
+
+            return PolyglotStacks == 1 ? AmplifierPlan.SaveLast : AmplifierPlan.Normal;
+        }
 
         if (cooldown <= 0 && !ActionReady(Amplifier) ||
             !HasBattleTarget() || !InActionRange(spender) || !ActionReady(spender))
@@ -424,7 +444,7 @@ internal partial class BLM
             !HasBattleTarget())
             return false;
 
-        if (advanced ? UseAdvancedThunder() : UseThunder())
+        if (SingleTargetThunder(advanced) == ThunderTiming.Now)
         {
             uint thunder = OriginalHook(Thunder);
             if (InActionRange(thunder))
