@@ -104,6 +104,18 @@ internal partial class BLM
     private static bool NeedsUmbralHearts =>
         !IsUmbralHeartCapped && ActionLearned(Blizzard4);
 
+    private static bool HasPendingIceRefill()
+    {
+        if (LocalPlayer is not { } player)
+            return false;
+
+        foreach (var member in GetPartyMembers())
+            if (member.GameObjectId == player.GameObjectId)
+                return member.MPUpdatePending && member.CurrentMP == player.MaxMp;
+
+        return false;
+    }
+
     private static bool IsEndOfIcePhaseAoE =>
         IsInIcePhase && IsUmbralHeartCapped && TraitLevelChecked(Traits.EnhancedAstralFire);
 
@@ -246,22 +258,33 @@ internal partial class BLM
 
     private static bool UseIcePhaseGcd(ref uint actionID, bool useTranspose = true)
     {
-        bool needsHearts = NeedsUmbralHearts;
-        if (UmbralIceStacks is 3 && needsHearts)
-        {
-            // Cast tracking can lead the gauge. Briefly suppress a duplicate, then
-            // keep Blizzard IV selected even if crowd control blocks readiness.
-            actionID = JustUsed(Blizzard4, BaseAnimationLock) ? All.Cease : Blizzard4;
-            return true;
-        }
-
-        if (IsUmbralHeartCapped && UmbralIceStacks is 3 && IsParadoxActive)
+        bool fullIce = UmbralIceStacks is 3;
+        if (fullIce && IsUmbralHeartCapped && IsParadoxActive)
         {
             actionID = OriginalHook(Blizzard);
             return true;
         }
 
-        if (!needsHearts && (MP.Full || JustUsed(Blizzard4)))
+        bool needsHearts = NeedsUmbralHearts;
+        bool fullMP = MP.Full;
+        if ((fullIce && needsHearts) || (!fullMP && ActionLearned(Blizzard4)))
+        {
+            // The MP update trails the hearts by about 1.16s. Without Paradox,
+            // keep the Fire III queue open only for a confirmed full refill.
+            const float mpUpdateWindow = 1.25f;
+            if (fullIce && !needsHearts && WasLastSpell(Blizzard4) && JustUsed(Blizzard4, mpUpdateWindow))
+            {
+                actionID = HasPendingIceRefill() ? Fire3 : All.Cease;
+                return true;
+            }
+
+            // Blizzard IV grants hearts even at UI1/2, but only UI3 gives a full refill.
+            uint recovery = fullIce ? Blizzard4 : Blizzard3;
+            actionID = JustUsed(recovery, BaseAnimationLock) ? All.Cease : recovery;
+            return true;
+        }
+
+        if (!needsHearts && fullMP)
         {
             if (ActionLearned(Fire3))
             {
@@ -282,7 +305,7 @@ internal partial class BLM
             }
         }
 
-        if (ActionReady(Blizzard3) && UmbralIceStacks < 3 &&
+        if (ActionReady(Blizzard3) && !fullIce &&
             (LocalPlayer.HasStatus(Role.Buffs.Swiftcast) ||
              LocalPlayer.HasStatus(Buffs.Triplecast) ||
              JustUsed(Freeze, 10f)))
@@ -493,10 +516,13 @@ internal partial class BLM
             return true;
         }
 
+        // Transpose loses the fast opposite-element cast. The instant must
+        // still be available when Blizzard III starts, not just during the weave.
+        float nextGcd = RemainingGCD;
         if (useTranspose &&
             ActionReady(Transpose) &&
-            (LocalPlayer.HasStatus(Role.Buffs.Swiftcast) ||
-             LocalPlayer.HasStatus(Buffs.Triplecast) ||
+            (LocalPlayer.Status(Role.Buffs.Swiftcast).RemainingTimeOrZero() > nextGcd ||
+             LocalPlayer.Status(Buffs.Triplecast).RemainingTimeOrZero() > nextGcd ||
              transposeIncludeLowMp && !ActionLearned(Fire3) && MP.Cur < MP.FireI))
         {
             actionID = Transpose;
