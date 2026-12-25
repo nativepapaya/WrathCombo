@@ -62,6 +62,9 @@ internal partial class BLM : Caster
             if (UseMovementGcd(ref actionID))
                 return actionID;
 
+            if (IsInFirePhase && UseFlareHandoff())
+                return WithAmplifierWeave(Flare, Xenoglossy, plan);
+
             if (IsInFirePhase && UseFirePhaseGcd(ref actionID, usePolyglot: plan != AmplifierPlan.SaveLast))
                 return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
@@ -109,26 +112,7 @@ internal partial class BLM : Caster
                     return LeyLines;
             }
 
-            AmplifierPlan plan = PlanAmplifier(Foul);
-            if (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap())
-                return Foul;
-
-            if (UseAoEThunder())
-                return OriginalHook(Thunder2);
-
-            if (plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
-                return Foul;
-
-            if (UseAoEParadoxFiller())
-                return OriginalHook(Blizzard);
-
-            if (IsInFirePhase && UseAoEFirePhaseGcd(ref actionID))
-                return WithAmplifierWeave(actionID, Foul, plan);
-
-            if (IsInIcePhase && UseAoEIcePhaseGcd(ref actionID))
-                return WithAmplifierWeave(actionID, Foul, plan);
-
-            return OriginalHook(Blizzard2);
+            return AoEGcd(useAmplifier: true, advanced: false);
         }
     }
 
@@ -216,14 +200,19 @@ internal partial class BLM : Caster
             if (thunder == ThunderTiming.Now)
                 return OriginalHook(Thunder);
 
+            bool useFlareStar = IsEnabled(Preset.BLM_ST_FlareStar);
+            bool finishFlare = useFlareStar && IsInFirePhase && UseFlareHandoff();
             if (IsEnabled(Preset.BLM_ST_Movement) &&
-                UseMovementGcd(ref actionID, true))
+                UseMovementGcd(ref actionID, true, finishFlare))
                 return actionID;
+
+            if (finishFlare)
+                return WithAmplifierWeave(Flare, Xenoglossy, plan);
 
             if (IsInFirePhase &&
                 UseFirePhaseGcd(
                     ref actionID,
-                    IsEnabled(Preset.BLM_ST_FlareStar),
+                    useFlareStar,
                     IsEnabled(Preset.BLM_ST_Despair),
                     IsEnabled(Preset.BLM_ST_Transpose),
                     usePolyglot && plan != AmplifierPlan.SaveLast,
@@ -279,41 +268,7 @@ internal partial class BLM : Caster
                     return LeyLines;
             }
 
-            bool usePolyglot = IsEnabled(Preset.BLM_AoE_UsePolyglot);
-            AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(Foul) : AmplifierPlan.Normal;
-            if (usePolyglot && (plan == AmplifierPlan.MakeRoom || UseAoEPolyglotOvercap()))
-                return Foul;
-
-            if (IsEnabled(Preset.BLM_AoE_Thunder) && UseAoEThunder(BLM_AoE_ThunderHP))
-                return OriginalHook(Thunder2);
-
-            if (usePolyglot && plan != AmplifierPlan.SaveLast && UseAoEPolyglot())
-                return Foul;
-
-            if (IsEnabled(Preset.BLM_AoE_ParadoxFiller) && UseAoEParadoxFiller())
-                return OriginalHook(Blizzard);
-
-            bool useTranspose = IsEnabled(Preset.BLM_AoE_Transpose);
-
-            if (IsInFirePhase &&
-                UseAoEFirePhaseGcd(
-                    ref actionID,
-                    IsEnabled(Preset.BLM_AoE_Triplecast),
-                    BLM_AoE_TriplecastHoldCharges,
-                    useTranspose,
-                    !useTranspose))
-                return WithAmplifierWeave(actionID, Foul, plan);
-
-            if (IsInIcePhase &&
-                UseAoEIcePhaseGcd(
-                    ref actionID,
-                    useTranspose,
-                    !useTranspose,
-                    IsEnabled(Preset.BLM_AoE_Blizzard4Sub),
-                    true))
-                return WithAmplifierWeave(actionID, Foul, plan);
-
-            return OriginalHook(Blizzard2);
+            return AoEGcd(useAmplifier, advanced: true);
         }
     }
 

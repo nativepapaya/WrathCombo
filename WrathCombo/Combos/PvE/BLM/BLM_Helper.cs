@@ -10,6 +10,7 @@ using WrathCombo.Combos.PvE.ALL;
 using WrathCombo.Combos.PvE.Enums;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
+using WrathCombo.Data;
 using WrathCombo.Extensions;
 using WrathCombo.Services;
 using static WrathCombo.Combos.PvE.BLM.Config;
@@ -88,6 +89,42 @@ internal partial class BLM
 
     private static bool IsEndOfFirePhase =>
         IsInFirePhase && !ActionReady(Despair) && !ActionReady(FireSpam) && !ActionReady(FlareStar);
+
+    private static bool UseFlareHandoff()
+    {
+        if (!ActionLearned(FlareStar))
+            return false;
+
+        // An AoE Transpose can leave just enough MP for two Flares with hearts,
+        // but not the 8,000 MP needed for six Fire IVs and Despair.
+        bool startPair = AstralFireStacks == 1 && IsUmbralHeartCapped &&
+                         AstralSoulStacks == 0 && MP.Cur is >= 2400 and < 8000;
+        if (!startPair)
+        {
+            // Only rescue an actual Flare chain, not an ordinary string of Fire IVs.
+            int souls = AstralSoulStacks;
+            if (souls is < 3 or >= 6 || UmbralHearts != 0 ||
+                MP.Cur >= (6 - souls) * 1600 + 800 || !LastSoulBuilderWasFlare())
+                return false;
+        }
+
+        // The ST button must not introduce a cleave when balancing two bosses.
+        return HasBattleTarget() && ActionReady(Flare) && InActionRange(Flare) &&
+               NumberOfEnemiesInRange(Flare, CurrentTarget) == 1;
+    }
+
+    private static bool LastSoulBuilderWasFlare()
+    {
+        // Neutral fillers and weaves between Flares don't change the decision.
+        var actions = ActionWatching.CombatActions;
+        for (int i = actions.Count - 1; i >= 0; i--)
+        {
+            uint id = actions[i].ActionID;
+            if (id is Flare or Fire4 or FlareStar or Transpose or Blizzard3 or Manafont)
+                return id == Flare;
+        }
+        return false;
+    }
 
     #endregion
 
@@ -178,9 +215,10 @@ internal partial class BLM
         return BLM_ST_ThunderTrashHPOption;
     }
 
-    private static bool UseAoEThunder(int hpThreshold = 0) =>
-        (!IsInIcePhase || JustUsedFreezeOrBlizzard || IsEndOfIcePhaseAoE || !ActionReady(Freeze)) &&
-        GetThunderTiming(OriginalHook(Thunder2), hpThreshold) == ThunderTiming.Now;
+    private static ThunderTiming AoEThunderTiming(uint spell, int hpThreshold) =>
+        !IsInIcePhase || JustUsedFreezeOrBlizzard || IsEndOfIcePhaseAoE || !ActionReady(Freeze)
+            ? GetThunderTiming(spell, hpThreshold)
+            : ThunderTiming.NotDue;
 
     #endregion
 
@@ -607,7 +645,7 @@ internal partial class BLM
     private static bool UsePolyglotOvercap() =>
         OvercapPolyglotProtection;
 
-    private static bool UseMovementGcd(ref uint actionID, bool useConfiguredPriority = false)
+    private static bool UseMovementGcd(ref uint actionID, bool useConfiguredPriority = false, bool finishFlare = false)
     {
         if (!IsMoving() || !InCombat() || !HasBattleTarget() || !InActionRange(Fire))
             return false;
@@ -617,6 +655,8 @@ internal partial class BLM
             foreach(int priority in BLM_ST_MovementPriority.OrderBy(x => x))
             {
                 int index = BLM_ST_MovementPriority.IndexOf(priority);
+                if (finishFlare && index == MovementDespair)
+                    continue;
                 if (TryMovementAction(index, ref actionID))
                     return true;
             }
@@ -684,15 +724,50 @@ internal partial class BLM
 
     #region AoE GCDs
 
-    private static bool UseAoEPolyglotOvercap() =>
-        OvercapPolyglotProtection && ActionReady(Foul);
+    private static uint AoEGcd(bool useAmplifier, bool advanced)
+    {
+        bool useTranspose = !advanced || IsEnabled(Preset.BLM_AoE_Transpose);
+        bool usePolyglot = HasPolyglot && (!advanced || IsEnabled(Preset.BLM_AoE_UsePolyglot));
+        bool useThunder = (!advanced || IsEnabled(Preset.BLM_AoE_Thunder)) && LocalPlayer.HasStatus(Buffs.Thunderhead);
 
-    private static bool UseAoEPolyglot() =>
-        (IsEndOfFirePhase || IsEndOfIcePhaseAoE || IsInIcePhase && JustUsedFreezeOrBlizzard) &&
-        HasPolyglot && ActionReady(Foul);
+        // These spells share Freeze's target-centred 5y circle. Recount for each
+        // decision so splitting or regrouping never changes the selected target.
+        int targets = (usePolyglot || useThunder || IsInIcePhase) && HasBattleTarget()
+            ? NumberOfEnemiesInRange(Freeze, CurrentTarget) : 0;
+        uint spender = targets == 1 ? PolyglotSpell : Foul;
+        AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(spender) : AmplifierPlan.Normal;
+        bool canSpend = usePolyglot && ActionReady(spender);
+        if (plan == AmplifierPlan.MakeRoom || canSpend && OvercapPolyglotProtection)
+            return spender;
 
-    private static bool UseAoEParadoxFiller() =>
-        IsParadoxActive && (IsEndOfIcePhaseAoE || IsInIcePhase && JustUsedFreezeOrBlizzard);
+        uint thunder = useThunder ? OriginalHook(targets == 1 ? Thunder : Thunder2) : 0;
+        var timing = useThunder ? AoEThunderTiming(thunder, advanced ? BLM_AoE_ThunderHP : 0) : ThunderTiming.NotDue;
+        if (timing == ThunderTiming.Now)
+            return thunder;
+
+        bool iceFiller = IsInIcePhase && (IsEndOfIcePhaseAoE || JustUsedFreezeOrBlizzard);
+        bool paradox = iceFiller && IsParadoxActive && (!advanced || IsEnabled(Preset.BLM_AoE_ParadoxFiller));
+        // Spend the Ice Paradox before the last discretionary Polyglot so it
+        // can bridge a later short Transpose window. Overcap takes priority above.
+        if (canSpend && plan != AmplifierPlan.SaveLast && (iceFiller || IsEndOfFirePhase) &&
+            (!paradox || !useTranspose || PolyglotStacks > 1 || plan == AmplifierPlan.CreateWeave))
+            return spender;
+
+        if (paradox)
+            return OriginalHook(Blizzard);
+
+        uint action = 0;
+        if (IsInFirePhase && UseAoEFirePhaseGcd(ref action,
+                !advanced || IsEnabled(Preset.BLM_AoE_Triplecast),
+                advanced ? BLM_AoE_TriplecastHoldCharges : 0, useTranspose, !useTranspose))
+            return WithAmplifierWeave(action, spender, plan);
+
+        if (IsInIcePhase && UseAoEIcePhaseGcd(ref action, targets, useTranspose,
+                !advanced || IsEnabled(Preset.BLM_AoE_Blizzard4Sub), advanced, timing, thunder))
+            return WithAmplifierWeave(action, spender, plan);
+
+        return OriginalHook(Blizzard2);
+    }
 
     private static bool UseAoEFirePhaseGcd(
         ref uint actionID,
@@ -748,11 +823,8 @@ internal partial class BLM
     }
 
     private static bool UseAoEIcePhaseGcd(
-        ref uint actionID,
-        bool useTranspose = true,
-        bool useFire2WithoutTranspose = false,
-        bool useBlizzard4Sub = true,
-        bool flareTransposeRequiresNoUmbralHeart = false)
+        ref uint actionID, int targets, bool useTranspose, bool useBlizzard4Sub,
+        bool flareTransposeRequiresNoUmbralHeart, ThunderTiming timing, uint thunder)
     {
         if (IsUmbralHeartCapped ||
             MP.Cur >= 5000 && ActionLearned(Flare) &&
@@ -765,7 +837,28 @@ internal partial class BLM
                 return true;
             }
 
-            if (useFire2WithoutTranspose &&
+            // At fast GCDs the next cast can come up just before Transpose.
+            // Prefer a near-due DoT or the imminent swap to a redundant refill.
+            if (useTranspose && IsEndOfIcePhaseAoE && HasBattleTarget())
+            {
+                float cooldown = GetCooldownRemainingTime(Transpose);
+                if (cooldown > 0 && Services.ActionRequestIPC.ActionRequestIPCProvider.GetArtificialCooldown(ActionType.Action, Transpose) <= 0)
+                {
+                    if (timing == ThunderTiming.NextGcd && cooldown + BaseAnimationLock >= RemainingGCD)
+                    {
+                        actionID = thunder;
+                        return true;
+                    }
+
+                    if (cooldown <= RemainingGCD + BaseAnimationLock)
+                    {
+                        actionID = Transpose;
+                        return true;
+                    }
+                }
+            }
+
+            if (!useTranspose &&
                 ActionLearned(Fire2) &&
                 TraitLevelChecked(Traits.AspectMasteryIII))
             {
@@ -776,9 +869,7 @@ internal partial class BLM
 
         if (ActionReady(Freeze))
         {
-            actionID = useBlizzard4Sub &&
-                       ActionReady(Blizzard4) && HasBattleTarget() &&
-                       NumberOfEnemiesInRange(Freeze, CurrentTarget) == 2
+            actionID = (targets == 1 || targets == 2 && useBlizzard4Sub) && ActionReady(Blizzard4)
                 ? Blizzard4
                 : Freeze;
             return true;

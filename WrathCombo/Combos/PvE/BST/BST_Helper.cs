@@ -475,7 +475,7 @@ internal partial class BST
         var mirageRow = Svc.Data.GetExcelSheet<PetMirage>().FirstOrDefault(x => x.ModelChara.Value.Model == modelId && x.ModelChara.Value.Base == baseval).RowId;
         var petRow = Svc.Data.GetExcelSheet<Pet>().FirstOrDefault(x => x.AllowedPetMirage[0].RowId == mirageRow);
 
-        return petRow.Unknown18;
+        return petRow.XBMPet.RowId;
     }
 
     public static uint GetPetIdFromModel(IBattleChara? tar)
