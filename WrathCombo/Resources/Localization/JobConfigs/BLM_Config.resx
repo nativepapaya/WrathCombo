@@ -204,6 +204,12 @@ Will Use {0} / {1} if selected above.</value>
     <value>Automatic Thunder timing</value>
   </data>
   <data name="AutomaticThunderTimingDesc" xml:space="preserve">
-    <value>Uses your spell GCD to refresh Thunder close to expiry during the normal rotation. Disable to use your saved timer. Opener timing is always fixed.</value>
+    <value>Uses your spell GCD to refresh Thunder close to expiry during the normal rotation. Disable to use your saved timer. Opener timing is configured separately.</value>
+  </data>
+  <data name="DynamicHighThunder" xml:space="preserve">
+    <value>Dynamic High Thunder</value>
+  </data>
+  <data name="DynamicHighThunderDesc" xml:space="preserve">
+    <value>At level 100, times the second High Thunder to catch expiring raid buffs or boss debuffs. May refresh again early to avoid downtime. Otherwise, uses fixed timing.</value>
   </data>
 </root>

@@ -25,7 +25,7 @@ public abstract class WrathOpener
 
     internal virtual bool RequiresActionEffect(uint actionId) => false;
 
-    public void ProgressOpener(uint actionId, bool item = false, uint? effectSequence = null)
+    public virtual void ProgressOpener(uint actionId, bool item = false, uint? effectSequence = null)
     {
         // A late effect can still finish a live mudra after the script has timed out.
         if (currentState is OpenerState.FailedOpener or OpenerState.OpenerFinished)

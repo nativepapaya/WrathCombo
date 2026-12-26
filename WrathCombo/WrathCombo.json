@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Black Mage openers now time the pre-pull Fire III using your current cast time instead of a fixed four seconds, including when you enter or leave Ley Lines during the countdown.",
+  "Changelog": "Black Mage: enable Dynamic High Thunder in the level 100 Standard or Flare opener to catch expiring raid buffs and bring the next refresh forward when needed. Off by default. Normal rotation and level-synced openers are unchanged.",
   "Tags": [
     "combo",
     "wrath",

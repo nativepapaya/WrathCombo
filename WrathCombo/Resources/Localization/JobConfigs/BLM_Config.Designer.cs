@@ -114,7 +114,7 @@ namespace WrathCombo.Resources.Localization.JobConfigs {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Uses your spell GCD to refresh Thunder close to expiry during the normal rotation. Disable to use your saved timer. Opener timing is always fixed..
+        ///   Looks up a localized string similar to Uses your spell GCD to refresh Thunder close to expiry during the normal rotation. Disable to use your saved timer. Opener timing is configured separately..
         /// </summary>
         internal static string AutomaticThunderTimingDesc {
             get {
@@ -142,6 +142,24 @@ namespace WrathCombo.Resources.Localization.JobConfigs {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Dynamic High Thunder.
+        /// </summary>
+        internal static string DynamicHighThunder {
+            get {
+                return ResourceManager.GetString("DynamicHighThunder", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to At level 100, times the second High Thunder to catch expiring raid buffs or boss debuffs. May refresh again early to avoid downtime. Otherwise, uses fixed timing..
+        /// </summary>
+        internal static string DynamicHighThunderDesc {
+            get {
+                return ResourceManager.GetString("DynamicHighThunderDesc", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Will only use {0} when both HP is under the slider threshold, and when groupwide damage is incoming.
         /// </summary>

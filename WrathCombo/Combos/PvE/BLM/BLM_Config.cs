@@ -27,6 +27,8 @@ internal partial class BLM
                     DrawRadioButton(BLM_SelectedOpener,
                         FormatAndCache(Generics.Action_Opener, Flare.ActionName()),
                         FormatAndCache(Generics.Use_0_Opener, Flare.ActionName()), 1, descriptionAsTooltip: true);
+                    DrawAdditionalBoolChoice(BLM_Opener_DynamicThunder,
+                        BLM_Config.DynamicHighThunder, BLM_Config.DynamicHighThunderDesc);
                     DrawOpenerPrepullBlockChoice(BLM_Opener_PrepullBlock);
                     break;
 
@@ -336,6 +338,7 @@ internal partial class BLM
 
         public static UserBool
             BLM_Opener_Potion = new("BLM_Opener_Potion"),
+            BLM_Opener_DynamicThunder = new("BLM_Opener_DynamicThunder"),
             BLM_Opener_PrepullBlock = new("BLM_Opener_PrepullBlock", true),
             BLM_AM_FieldMouseover = new("BLM_AM_FieldMouseover"),
             BLM_AmplifierXenoCD = new("BLM_AmplifierXenoCD"),

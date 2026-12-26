@@ -1,6 +1,8 @@
 #region
 
+using System;
 using System.Linq;
+using Dalamud.Game.ClientState.Objects.Types;
 using ECommons.ExcelServices;
 using WrathCombo.Data;
 using static WrathCombo.CustomComboNS.Functions.CustomComboFunctions;
@@ -110,6 +112,45 @@ public class Bursting
     #endregion
 
     #region Party Checks
+
+    /// <summary>Can this snapshot catch a party damage effect that the next GCD would miss?</summary>
+    internal static bool LastRaidBuffGcd(float snapshotIn, float gcd)
+    {
+        var nextSnapshot = snapshotIn + gcd;
+        return Expiring(LocalPlayer, self: true) || Expiring(CurrentTarget, self: false);
+
+        bool Expiring(IBattleChara? actor, bool self)
+        {
+            if (actor?.SafeStatusList is not { } statuses)
+                return false;
+
+            // Scan every source once, including overlapping applications of the same status.
+            foreach (var status in statuses)
+            {
+                var remaining = status.RemainingTime;
+                if (!(remaining >= snapshotIn && remaining < nextSnapshot))
+                    continue;
+
+                var id = (ushort)status.StatusId;
+                if (!self)
+                {
+                    if (Buffs.Target.AsSpan().Contains(id))
+                        return true;
+                    continue;
+                }
+
+                // BRD.Buffs.RadiantFinale (2722) is the performer's status, not the damage buff.
+                const ushort radiantFinaleRecipient = 2964;
+                if (id is radiantFinaleRecipient or DNC.Buffs.Devilment or AST.Buffs.BalanceBuff or AST.Buffs.SpearBuff)
+                    return true;
+
+                if (id is not (MNK.Buffs.RiddleOfFire or RDM.Buffs.Embolden) && Buffs.Self.AsSpan().Contains(id))
+                    return true;
+            }
+
+            return false;
+        }
+    }
 
     public static bool PartyIsBursting
     {

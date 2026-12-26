@@ -169,6 +169,8 @@ internal partial class BLM
     private static IStatus? ThunderDebuffAoE =>
         CurrentTarget.Status(ThunderList[OriginalHook(Thunder2)]);
 
+    private const float ThunderApplicationDelay = 0.76f;
+
     private enum ThunderTiming { NotDue, Now, NextGcd }
 
     private static ThunderTiming SingleTargetThunder(bool advanced = false)
@@ -198,9 +200,8 @@ internal partial class BLM
 
         // Thunder lands about 0.76s after the instant cast. Use the same midpoint
         // for the next GCD forecast without counting the queue lead twice.
-        const float applicationDelay = 0.76f;
         float gcd = GCD;
-        float threshold = Math.Max(RemainingGCD, AnimationLock) + applicationDelay + gcd * 0.5f;
+        float threshold = Math.Max(RemainingGCD, AnimationLock) + ThunderApplicationDelay + gcd * 0.5f;
         if (remaining <= threshold)
             return ThunderTiming.Now;
 
@@ -986,6 +987,9 @@ internal partial class BLM
         if (!opener.FullOpener(ref next))
             return false;
 
+        if (opener is BLMLevel100Opener endgame && endgame.ShouldInsertThunder(next))
+            next = HighThunder; // Leave the displaced spell pending until it actually lands.
+
         if (next == FlareStar && !CanFlareStar())
         {
             // Gauge updates can follow the spell effect. Decide only when the next GCD can queue.
@@ -1174,7 +1178,55 @@ internal partial class BLM
         ];
     }
 
-    internal class BLMStandardOpener : BLMOpenerBase
+    internal abstract class BLMLevel100Opener : BLMOpenerBase
+    {
+        private const float SnapshotMargin = 0.30f;
+        private bool movedThunder;
+
+        protected BLMLevel100Opener() => SkipSteps.Add(([19], () => movedThunder));
+
+        public override int OpenerStep
+        {
+            get => base.OpenerStep;
+            set
+            {
+                if (value <= 1)
+                    movedThunder = false;
+                base.OpenerStep = value;
+            }
+        }
+
+        public override void ProgressOpener(uint actionId, bool item = false, uint? effectSequence = null)
+        {
+            // Only a sent Thunder changes the script. Hotbar previews can change before the press.
+            // The opening and handoff Thunders clear the flag; the early one replaces step 19.
+            if (!item && effectSequence is null && actionId == HighThunder)
+                movedThunder = OpenerStep is 17 or 18 && CurrentOpenerAction == Fire4 && BLM_Opener_DynamicThunder;
+
+            base.ProgressOpener(actionId, item, effectSequence);
+        }
+
+        internal bool ShouldInsertThunder(uint next)
+        {
+            // After the first Flare Star: two Fire IV slots in Standard, one in Flare.
+            // After the final Transpose: Standard ends in Paradox, Fire III; Flare in Fire III.
+            bool second = !movedThunder && OpenerStep is 17 or 18 && next == Fire4;
+            bool third = movedThunder && OpenerStep >= 32 && next is Paradox or Fire3;
+            if (!(second || third) || !BLM_Opener_DynamicThunder ||
+                !HasBattleTarget() || !LocalPlayer.HasStatus(Buffs.Thunderhead) || !ActionReady(HighThunder) ||
+                JustUsedOn(HighThunder, CurrentTarget, 5f) || !CurrentTarget.CanApplyStatus(Debuffs.HighThunder))
+                return false;
+
+            float snapshotIn = Math.Max(RemainingGCD, AnimationLock) + SnapshotMargin;
+            if (second)
+                return Bursting.LastRaidBuffGcd(snapshotIn, GCD);
+
+            // Refresh before the next instant only if waiting through it would risk a gap.
+            return ThunderDebuffST.RemainingTimeOrZero() <= snapshotIn + GCD + ThunderApplicationDelay;
+        }
+    }
+
+    internal class BLMStandardOpener : BLMLevel100Opener
     {
         // Blizzard III and IV are followed by instant Paradoxes.
         public BLMStandardOpener() => SkipSteps.Add(([27], static () => SkipTriplecast(2)));
@@ -1217,7 +1269,7 @@ internal partial class BLM
         ];
     }
 
-    internal class BLMFlareOpener : BLMOpenerBase
+    internal class BLMFlareOpener : BLMLevel100Opener
     {
         public BLMFlareOpener() => SkipSteps.Add(([24], static () => SkipTriplecast(3)));
 
