@@ -32,7 +32,7 @@ internal partial class MCH : PhysicalRanged
                 if (UseWildfire(requireBoss: true))
                     return Wildfire;
 
-                if (UseHypercharge(false))
+                if (UseHyperchargeST())
                     return Hypercharge;
 
                 if (GaussRicochetWeaves(ref actionID, false, true))
@@ -102,7 +102,7 @@ internal partial class MCH : PhysicalRanged
                 if (OvercapGaussRicochetProtection(ref actionID))
                     return actionID;
 
-                if (UseHypercharge(true))
+                if (UseHyperchargeAoE())
                     return Hypercharge;
 
                 if (GaussRicochetWeaves(ref actionID, true, true))
@@ -169,6 +169,8 @@ internal partial class MCH : PhysicalRanged
                 ContentSpecificActions.TryGet(ref actionID, out uint contentAction))
                 return contentAction;
 
+            bool toolsEnabled = IsEnabled(Preset.MCH_ST_Adv_Tools) && GetTargetHPPercent() > ToolsHPThreshold;
+
             if (CanWeave())
             {
                 if (IsEnabled(Preset.MCH_ST_Adv_GaussRicochet) &&
@@ -190,7 +192,7 @@ internal partial class MCH : PhysicalRanged
                     bool wildfireAboutToBeUsed = IsEnabled(Preset.MCH_ST_Adv_WildFire) &&
                                                  IsWildfireAboutToBeUsed(WildfireHPThreshold, MCH_ST_WildfireBossOnlyOption);
 
-                    if (UseHypercharge(false,
+                    if (UseHyperchargeST(toolsEnabled,
                         hpThreshold: HyperchargeHPThreshold,
                         skipExcavatorHold: IsEnabled(Preset.MCH_ST_Adv_Tools_AllowExcavatorPostWildfire) && wildfireAboutToBeUsed,
                         skipHyperchargeHold: IsEnabled(Preset.MCH_ST_Adv_Tools_AllowClainsawPostWildfire) && wildfireAboutToBeUsed,
@@ -264,8 +266,7 @@ internal partial class MCH : PhysicalRanged
                 !IsOverheated)
                 return Reassemble;
 
-            if (IsEnabled(Preset.MCH_ST_Adv_Tools) &&
-                GetTargetHPPercent() > ToolsHPThreshold)
+            if (toolsEnabled)
             {
                 bool wildfireAboutToBeUsed = IsEnabled(Preset.MCH_ST_Adv_WildFire) &&
                                              IsWildfireAboutToBeUsed(WildfireHPThreshold, MCH_ST_WildfireBossOnlyOption);
@@ -308,6 +309,8 @@ internal partial class MCH : PhysicalRanged
             if (ContentSpecificActions.TryGet(ref actionID, out uint contentAction))
                 return contentAction;
 
+            bool toolsEnabled = IsEnabled(Preset.MCH_AoE_Adv_Tools) && GetTargetHPPercent() > MCH_AoE_ToolsHPThreshold;
+
             if (CanWeave())
             {
                 if (IsEnabled(Preset.MCH_AoE_Adv_GaussRicochet) &&
@@ -320,7 +323,7 @@ internal partial class MCH : PhysicalRanged
                     return OriginalHook(RookOverdrive);
 
                 if (IsEnabled(Preset.MCH_AoE_Adv_Hypercharge) &&
-                    UseHypercharge(true, IsEnabled(Preset.MCH_AoE_Adv_Tools) && MCH_AoE_AirAnchor,
+                    UseHyperchargeAoE(toolsEnabled, MCH_AoE_AirAnchor,
                         MCH_AoE_HyperchargeToolHold, MCH_AoE_HyperchargeHPThreshold))
                     return Hypercharge;
 
@@ -375,8 +378,7 @@ internal partial class MCH : PhysicalRanged
                     UseReassemble(true, chargePool: MCH_AoE_ReassemblePool, hpThreshold: MCH_AoE_ReassembleHPThreshold))
                     return Reassemble;
 
-                if (IsEnabled(Preset.MCH_AoE_Adv_Tools) &&
-                    GetTargetHPPercent() > MCH_AoE_ToolsHPThreshold &&
+                if (toolsEnabled &&
                     UseTools(ref actionID, true, MCH_AoE_AirAnchor,
                         reassembleEnabled: IsEnabled(Preset.MCH_AoE_Adv_Reassemble),
                         chargePool: MCH_AoE_ReassemblePool,

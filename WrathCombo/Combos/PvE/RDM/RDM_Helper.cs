@@ -142,6 +142,22 @@ internal partial class RDM
     internal static bool CanGrandImpact => LocalPlayer.HasStatus(Buffs.GrandImpactReady);
     internal static bool CanMagickedSwordplay => LocalPlayer.HasStatus(Buffs.MagickedSwordPlay);
     internal static bool CanPrefulgence => LocalPlayer.HasStatus(Buffs.PrefulgenceReady);
+    private static bool CanManafication =>
+        ActionReady(Manafication) && (EmboldenCD <= 5 || HasEmbolden) && !CanPrefulgence &&
+        !HasManaStacks && !HasComboFollowup;
+
+    // Manafication breaks combos. The last safe weave depends on the synced level.
+    private static bool HasComboFollowup => ComboTimer > 0 && ComboAction switch
+    {
+        Riposte or EnchantedRiposte or EnchantedRiposteManafication => ActionLearned(Zwerchhau),
+        Zwerchhau or EnchantedZwerchhau or EnchantedZwerchhauManafication => ActionLearned(Redoublement),
+        Moulinet or EnchantedMoulinet or EnchantedMoulinetDeux => true,
+        Redoublement or EnchantedRedoublement or EnchantedRedoublementManafication or EnchantedMoulinetTrois => ActionLearned(Verflare),
+        Verholy or Verflare => ActionLearned(Scorch),
+        Scorch => ActionLearned(Resolution),
+        _ => false
+    };
+
     internal static bool CanViceOfThorns => LocalPlayer.HasStatus(Buffs.ThornedFlourish) && !JustUsed(Embolden, 6f);
     internal static bool HasDualcast => LocalPlayer.HasStatus(Buffs.Dualcast);
     internal static bool HasAccelerate => LocalPlayer.HasStatus(Buffs.Acceleration);

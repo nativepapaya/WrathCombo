@@ -732,7 +732,8 @@ internal partial class DNC
 
         public DNCSyncedOpener ForCountdown(DNCOpenerBase selected)
         {
-            if (countdown == selected || OpenerStep > 0)
+            // Step 1 is Cease while waiting for the countdown, before either dance starts.
+            if (countdown == selected || OpenerStep > 1)
                 return this;
 
             countdown = selected;

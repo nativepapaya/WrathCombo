@@ -493,6 +493,23 @@ internal partial class BST
         return petId;
     }
 
+    private static bool IntentionalCombo(out uint actionId)
+    {
+        // Each opener spends its side's TP. Finish that pairing before choosing a new order.
+        if (JobGauge.PlayerTP < 100)
+            actionId = Trick;
+        else if (JobGauge.BeastTP < 100)
+            actionId = ClockwiseInstinctualAction;
+        else if (ActionLearned(ClockwiseInstinctualAction) &&
+                 (RallyStackFocus is RallyingType.None or RallyingType.Rally ||
+                  !ActionLearned(CounterClockwiseInstinctualAction)))
+            actionId = Trick;
+        else
+            actionId = CounterClockwiseInstinctualAction;
+
+        return ActionReady(actionId);
+    }
+
     public static bool BasicCombo(out uint actionId)
     {
         if (ComboAction is SmashAxe && ActionReady(AxebladeBite))

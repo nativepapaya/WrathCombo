@@ -121,6 +121,9 @@ internal partial class PLD
         Advanced = 1 << 1
     }
 
+    private static bool HasSheltron =>
+        LocalPlayer.HasStatus(Buffs.Sheltron) || LocalPlayer.HasStatus(Buffs.HolySheltron);
+
     private static bool TryUseMits(RotationMode rotationFlags, ref uint actionID) => CanUseNonBossMits(rotationFlags, ref actionID) || CanUseBossMits(rotationFlags, ref actionID);
 
     private static bool CanUseNonBossMits(RotationMode rotationFlags, ref uint actionID)
@@ -177,7 +180,7 @@ internal partial class PLD
         if (IsEnabled(Preset.PLD_Mitigation_NonBoss_Sheltron) && ActionReady(OriginalHook(Sheltron)) &&
             CanWeave() && !justMitted &&
             !IsMoving() && CanWeave() &&
-            !LocalPlayer.HasStatus(Buffs.Sheltron) && !LocalPlayer.HasStatus(Buffs.HallowedGround) &&
+            !HasSheltron && !LocalPlayer.HasStatus(Buffs.HallowedGround) &&
             Gauge.OathGauge >= 50)
         {
             actionID = OriginalHook(Sheltron);
@@ -333,7 +336,7 @@ internal partial class PLD
                                   HasIncomingTankBusterEffect(out var incomingBusterAge) && incomingBusterAge >= sheltronDelay;
 
         if (ActionReady(OriginalHook(Sheltron)) &&
-            !LocalPlayer.HasStatus(Buffs.Sheltron) &&
+            !HasSheltron &&
             (sheltronOvercap || sheltronTankbuster))
         {
             actionID = OriginalHook(Sheltron);

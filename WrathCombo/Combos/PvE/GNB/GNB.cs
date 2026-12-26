@@ -568,7 +568,7 @@ internal partial class GNB : Tank
             if (actionID != NoMercy)
                 return actionID;
 
-            if (ShouldContinue(Preset.GNB_FC_Continuation, CanContinueAny, RemainingGCD < 0.6f))
+            if (ShouldContinue(Preset.GNB_NM_Continuation, CanContinueAny, RemainingGCD < 0.6f))
                 return OriginalHook(Continuation);
 
             if ((GNB_NM_Features_Weave == 0 && CanWeave()) || GNB_NM_Features_Weave == 1)
@@ -587,7 +587,7 @@ internal partial class GNB : Tank
                     return Slow ? OriginalHook(DangerZone) : BowShock;
             }
 
-            if (ShouldContinue(Preset.GNB_FC_Continuation, CanContinueAny, CanWeave()))
+            if (ShouldContinue(Preset.GNB_NM_Continuation, CanContinueAny, CanWeave()))
                 return OriginalHook(Continuation);
 
             return actionID;

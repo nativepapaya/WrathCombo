@@ -391,6 +391,7 @@ public sealed partial class WrathCombo : IDalamudPlugin
             BlueMageService.PopulateBLUSpells();
             TargetHelper.Draw();
 
+            WrathOpener.CurrentOpener?.CheckCountdownCancellation();
             AutoRotationController.Run();
 
             UpcomingPositionalHintService.Tick();

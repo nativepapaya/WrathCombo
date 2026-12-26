@@ -31,7 +31,7 @@ internal partial class RDM : Caster
             #region OGCDs
             if (CanWeave())
             {
-                if (ActionReady(Manafication) && (EmboldenCD <= 5 || HasEmbolden) && !CanPrefulgence)
+                if (CanManafication)
                     return Manafication;
 
                 if (ActionReady(Embolden) && !HasEmbolden)
@@ -129,7 +129,7 @@ internal partial class RDM : Caster
             #region OGCDs
             if (CanWeave())
             {
-                if (ActionReady(Manafication) && (EmboldenCD <= 5 || HasEmbolden) && !CanPrefulgence)
+                if (CanManafication)
                     return Manafication;
 
                 if (ActionReady(Embolden) && !HasEmbolden)
@@ -245,7 +245,7 @@ internal partial class RDM : Caster
                     (HasEnoughManaToStart || CanMagickedSwordplay))
                     return Corpsacorps;
 
-                if (IsEnabled(Preset.RDM_ST_Manafication) && ActionReady(Manafication) && (EmboldenCD <= 5 || HasEmbolden) && !CanPrefulgence && canUseManafication)
+                if (IsEnabled(Preset.RDM_ST_Manafication) && canUseManafication && CanManafication)
                     return Manafication;
 
                 if (IsEnabled(Preset.RDM_ST_Embolden) && ActionReady(Embolden) && !HasEmbolden && canUseEmbolden)
@@ -380,7 +380,7 @@ internal partial class RDM : Caster
                     (HasEnoughManaToStart || CanMagickedSwordplay))
                     return Corpsacorps;
 
-                if (IsEnabled(Preset.RDM_AoE_Manafication) && ActionReady(Manafication) && (EmboldenCD <= 5 || HasEmbolden) && !CanPrefulgence && canUseManafication)
+                if (IsEnabled(Preset.RDM_AoE_Manafication) && canUseManafication && CanManafication)
                     return Manafication;
 
                 if (IsEnabled(Preset.RDM_AoE_Embolden) && ActionReady(Embolden) && !HasEmbolden && canUseEmbolden)

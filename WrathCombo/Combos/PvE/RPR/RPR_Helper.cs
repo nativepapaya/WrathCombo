@@ -385,14 +385,12 @@ internal partial class RPR
         !LocalPlayer.HasStatus(Buffs.SoulReaver) && !LocalPlayer.HasStatus(Buffs.Executioner) &&
         GetTargetHPPercent() > hpThreshold;
 
-    private static bool UseGuillotine(bool enshroudEnabled = true) =>
-        !IsShroudOvercapping(enshroudEnabled, true) &&
+    private static bool UseGuillotine() =>
         (LocalPlayer.HasStatus(Buffs.SoulReaver) || LocalPlayer.HasStatus(Buffs.Executioner)) &&
         !LocalPlayer.HasStatus(Buffs.Enshrouded) && ActionLearned(Guillotine) &&
         InActionRange(OriginalHook(Guillotine));
 
-    private static bool UseGibbetGallowsGCD(bool enshroudEnabled = true) =>
-        !IsShroudOvercapping(enshroudEnabled) &&
+    private static bool UseGibbetGallowsGCD() =>
         ActionLearned(Gibbet) && !LocalPlayer.HasStatus(Buffs.Enshrouded) &&
         (LocalPlayer.HasStatus(Buffs.SoulReaver) || LocalPlayer.HasStatus(Buffs.Executioner));
 
@@ -441,19 +439,22 @@ internal partial class RPR
         return false;
     }
 
+    private static bool UseCommunio() =>
+        Lemure is 1 && ActionLearned(Communio);
+
     private static bool UseEnshroudComboGCD(ref uint actionID, bool onAoE, bool communio = true, bool reaping = true)
     {
         if (!LocalPlayer.HasStatus(Buffs.Enshrouded))
             return false;
 
+        if (communio && UseCommunio())
+        {
+            actionID = Communio;
+            return true;
+        }
+
         if (onAoE)
         {
-            if (communio && ActionLearned(Communio) && Lemure is 1 && VoidShroud is 0)
-            {
-                actionID = Communio;
-                return true;
-            }
-
             if (reaping && Lemure > 0 && InActionRange(OriginalHook(Guillotine)))
             {
                 actionID = OriginalHook(Guillotine);
@@ -461,12 +462,6 @@ internal partial class RPR
             }
 
             return false;
-        }
-
-        if (communio && Lemure is 1 && ActionLearned(Communio))
-        {
-            actionID = Communio;
-            return true;
         }
 
         if (reaping && LocalPlayer.HasStatus(Buffs.EnhancedVoidReaping))
@@ -486,32 +481,9 @@ internal partial class RPR
         return false;
     }
 
-    private static bool TryBloodStalkGrimSwatheEnshroudWeaves(ref uint actionID)
+    private static bool UseBloodStalkGrimSwatheEnshroud(ref uint actionID, bool enshroudCombo, bool ogcd = false)
     {
-        if (!LocalPlayer.HasStatus(Buffs.Enshrouded))
-            return false;
-
-        if (Lemure is 2 && LocalPlayer.HasStatus(Buffs.Oblatio))
-        {
-            actionID = OriginalHook(Gluttony);
-            return true;
-        }
-
-        uint lemures = actionID is GrimSwathe ? LemuresScythe : LemuresSlice;
-        if (VoidShroud >= 2 && ActionLearned(lemures))
-        {
-            actionID = OriginalHook(actionID);
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool UseBloodStalkGrimSwatheEnshroudGCD(ref uint actionID)
-    {
-        bool onAoE = actionID is GrimSwathe;
-
-        if (LocalPlayer.HasStatus(Buffs.PerfectioParata))
+        if (enshroudCombo && LocalPlayer.HasStatus(Buffs.PerfectioParata))
         {
             actionID = OriginalHook(Communio);
             return true;
@@ -520,22 +492,27 @@ internal partial class RPR
         if (!LocalPlayer.HasStatus(Buffs.Enshrouded))
             return false;
 
-        if (Lemure is 1 && VoidShroud is 0 && ActionLearned(Communio))
-        {
-            actionID = Communio;
-            return true;
-        }
-
-        if (Lemure is 2 && VoidShroud is 1 && LocalPlayer.HasStatus(Buffs.Oblatio))
+        if (Lemure is 2 && (ogcd || VoidShroud is 1) && LocalPlayer.HasStatus(Buffs.Oblatio))
         {
             actionID = OriginalHook(Gluttony);
             return true;
         }
 
+        bool onAoE = actionID is GrimSwathe;
+        bool finish = enshroudCombo && UseCommunio();
         uint lemures = onAoE ? LemuresScythe : LemuresSlice;
-        if (VoidShroud >= 2 && ActionLearned(lemures))
+        if (VoidShroud >= 2 && ActionLearned(lemures) && (!finish || CanWeave()))
         {
             actionID = OriginalHook(actionID);
+            return true;
+        }
+
+        if (!enshroudCombo)
+            return false;
+
+        if (finish)
+        {
+            actionID = Communio;
             return true;
         }
 
@@ -566,11 +543,8 @@ internal partial class RPR
         return false;
     }
 
-    private static bool UseBloodStalkGrimSwatheSoulReaverGCD(ref uint actionID, bool enshroudEnabled = true)
+    private static bool UseBloodStalkGrimSwatheSoulReaverGCD(ref uint actionID)
     {
-        if (IsShroudOvercapping(enshroudEnabled, actionID is GrimSwathe))
-            return false;
-
         if (!LocalPlayer.HasStatus(Buffs.SoulReaver) && !LocalPlayer.HasStatus(Buffs.Executioner))
             return false;
 

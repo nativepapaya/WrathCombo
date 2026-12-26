@@ -28,7 +28,7 @@ internal partial class VPR : Melee
                     return OriginalHook(SerpentsTail);
 
                 if (UsePoisedTwinWeaves(ref actionID) ||
-                    UseViceTwinWeaves(ref actionID, false, true))
+                    UseViceTwinWeaves(ref actionID))
                     return actionID;
 
                 if (UseSerpentsIre())
@@ -47,7 +47,7 @@ internal partial class VPR : Melee
                     return Role.LegSweep;
             }
 
-            if (UseVicewinderCombo(ref actionID, preferRangedWhenOor: true))
+            if (UseTwinbladeCombo(ref actionID))
                 return actionID;
 
             if (UseReawaken())
@@ -89,7 +89,7 @@ internal partial class VPR : Melee
                     return OriginalHook(SerpentsTail);
 
                 if (UsePoisedTwinWeaves(ref actionID) ||
-                    UseViceTwinWeaves(ref actionID, true, true))
+                    UseViceTwinWeaves(ref actionID))
                     return actionID;
 
                 if (UseSerpentsIre(25))
@@ -105,7 +105,7 @@ internal partial class VPR : Melee
                     return Role.LegSweep;
             }
 
-            if (UseVicepitCombo(ref actionID))
+            if (UseTwinbladeCombo(ref actionID, onAoE: true))
                 return actionID;
 
             if (UseReawaken(true) && InActionRange(Reawaken))
@@ -148,7 +148,7 @@ internal partial class VPR : Melee
                     return OriginalHook(SerpentsTail);
 
                 if (UsePoisedTwinWeaves(ref actionID, IsEnabled(Preset.VPR_ST_UncoiledFuryCombo)) ||
-                    UseViceTwinWeaves(ref actionID, false, IsEnabled(Preset.VPR_ST_VicewinderWeaves)))
+                    UseViceTwinWeaves(ref actionID))
                     return actionID;
 
                 if (IsEnabled(Preset.VPR_ST_SerpentsIre) && UseSerpentsIre(SerpentsIreHPThreshold))
@@ -173,10 +173,7 @@ internal partial class VPR : Melee
                     return Role.LegSweep;
             }
 
-            if (IsEnabled(Preset.VPR_ST_VicewinderCombo) &&
-                UseVicewinderCombo(ref actionID, VPR_VicewinderBuffPrio,
-                    IsEnabled(Preset.VPR_ST_UncoiledFury) ||
-                    IsEnabled(Preset.VPR_ST_RangedUptime)))
+            if (UseTwinbladeCombo(ref actionID))
                 return actionID;
 
             if (IsEnabled(Preset.VPR_ST_Reawaken) &&
@@ -233,7 +230,7 @@ internal partial class VPR : Melee
                     return OriginalHook(SerpentsTail);
 
                 if (UsePoisedTwinWeaves(ref actionID, IsEnabled(Preset.VPR_AoE_UncoiledFuryCombo)) ||
-                    UseViceTwinWeaves(ref actionID, true, IsEnabled(Preset.VPR_AoE_VicepitWeaves), ignoreRange: VPR_AoE_VicepitComboRangeCheck == 1))
+                    UseViceTwinWeaves(ref actionID))
                     return actionID;
 
                 if (IsEnabled(Preset.VPR_AoE_SerpentsIre) &&
@@ -254,8 +251,7 @@ internal partial class VPR : Melee
                     return Role.LegSweep;
             }
 
-            if (IsEnabled(Preset.VPR_AoE_VicepitCombo) &&
-                UseVicepitCombo(ref actionID, VPR_AoE_VicepitComboRangeCheck == 1))
+            if (UseTwinbladeCombo(ref actionID, onAoE: true))
                 return actionID;
 
             if (IsEnabled(Preset.VPR_AoE_Reawaken) &&
@@ -321,7 +317,7 @@ internal partial class VPR : Melee
                 return actionID;
 
             if (IsEnabled(Preset.VPR_VicewinderCoils_oGCDs) &&
-                UseViceTwinWeaves(ref actionID, false, true, false))
+                UseViceTwinWeaves(ref actionID, dedicatedAoE: false))
                 return actionID;
 
             if (UsedVicewinder && (!OnTargetsFlank() || !TargetNeedsPositionals()) || UsedHuntersCoil)
@@ -344,13 +340,13 @@ internal partial class VPR : Melee
                 return actionID;
 
             if (IsEnabled(Preset.VPR_VicepitDens_oGCDs) &&
-                UseViceTwinWeaves(ref actionID, true, true, false, true))
+                UseViceTwinWeaves(ref actionID, dedicatedAoE: true))
                 return actionID;
 
             if (UsedSwiftskinsDen)
                 return HuntersDen;
 
-            if (UsedVicepit)
+            if (UsedVicepit || UsedHuntersDen)
                 return SwiftskinsDen;
 
             return actionID;

@@ -90,20 +90,6 @@ internal partial class MCH
 
     #region Hypercharge
 
-    private static bool UseHypercharge(
-        bool onAoE,
-        bool useAirAnchor = true,
-        float toolHoldThreshold = 8f,
-        int hpThreshold = 25,
-        bool skipExcavatorHold = false,
-        bool skipHyperchargeHold = false,
-        float wildfireHyperchargeCutoff = 9f,
-        int wildfireBossOnlyOption = 1) =>
-        onAoE
-            ? UseHyperchargeAoE(useAirAnchor, toolHoldThreshold, hpThreshold)
-            : UseHyperchargeST(hpThreshold, skipExcavatorHold, skipHyperchargeHold, wildfireHyperchargeCutoff,
-                wildfireBossOnlyOption);
-
     private static bool IsHyperchargeReady() =>
         (ActionReady(Hypercharge) || LocalPlayer.HasStatus(Buffs.Hypercharged)) && !IsOverheated;
 
@@ -124,6 +110,7 @@ internal partial class MCH
         !ActionLearned(Wildfire);
 
     private static bool UseHyperchargeST(
+        bool toolsEnabled = true,
         int hpThreshold = 25,
         bool skipExcavatorHold = false,
         bool skipHyperchargeHold = false,
@@ -135,7 +122,7 @@ internal partial class MCH
 
         return IsHyperchargeReady() &&
                (!IsComboExpiring(6) || skipHyperchargeHold) &&
-               AreHyperchargeToolsReady(wildfireHyperchargeCutoff, skipHyperchargeHold, skipExcavatorHold) &&
+               (!toolsEnabled || AreHyperchargeToolsReady(wildfireHyperchargeCutoff, skipHyperchargeHold, skipExcavatorHold)) &&
                !LocalPlayer.HasStatus(Buffs.FullMetalMachinist) &&
                ShouldUseHyperchargeST(wildfireBossOnlyOption);
     }
@@ -148,13 +135,17 @@ internal partial class MCH
     private static bool UsedDrill(float time = 9f) =>
         !ActionLearned(Drill) || IsDrillCD(time);
 
-    private static bool UseHyperchargeAoE(bool useAirAnchor = true, float toolHoldThreshold = 8f, int hpThreshold = 25)
+    private static bool UseHyperchargeAoE(
+        bool toolsEnabled = true,
+        bool useAirAnchor = true,
+        float toolHoldThreshold = 8f,
+        int hpThreshold = 25)
     {
-        if (GetTargetHPPercent() <= hpThreshold)
+        if (GetTargetHPPercent() <= hpThreshold || !IsHyperchargeReady())
             return false;
 
-        if (!IsHyperchargeReady())
-            return false;
+        if (!toolsEnabled)
+            return true;
 
         if (ActionLearned(BioBlaster))
         {

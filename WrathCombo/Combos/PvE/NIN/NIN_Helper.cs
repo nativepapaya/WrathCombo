@@ -401,12 +401,26 @@ internal partial class NIN
         if (ninki < 50 || !ShouldSpendNinki(ninki, onAoE, advanced, mugEnabled, action))
             return action != 0;
 
-        if (!CanWeave())
-            return false;
+        if (CanWeave())
+        {
+            uint spender = OriginalHook(!onAoE && ActionLearned(Bhavacakra) ? Bhavacakra : HellfrogMedium);
+            if (ActionReady(spender) && InActionRange(spender))
+            {
+                action = spender;
+                return true;
+            }
+        }
 
-        action = OriginalHook(!onAoE && ActionLearned(Bhavacakra) ? Bhavacakra : HellfrogMedium);
-        return ActionReady(action) && InActionRange(action);
+        // Dokumori can reach farther than Bhavacakra. Keep it if the gain fits.
+        return action != 0 && ninki + GeneratorNinki(action) <= 100;
     }
+
+    private static int GeneratorNinki(uint generator) => generator switch
+    {
+        Meisui => 50,
+        Dokumori => 40,
+        _ => 0
+    };
 
     private static bool ShouldSpendNinki(int ninki, bool onAoE, bool advanced, bool mugEnabled, uint generator)
     {
@@ -418,12 +432,8 @@ internal partial class NIN
                 return false;
 
             // A held spender only makes room for the next gain, not for the whole burst.
-            return generator switch
-            {
-                Meisui => ninki > 50,
-                Dokumori => ninki > 60,
-                _ => ninki >= 100 - NextWeaponskillNinki(onAoE)
-            };
+            int gain = GeneratorNinki(generator);
+            return gain > 0 ? ninki + gain > 100 : ninki >= 100 - NextWeaponskillNinki(onAoE);
         }
 
         if (generator == Meisui)
@@ -1054,9 +1064,17 @@ internal partial class NIN
         public override int MaxOpenerLevel => 109;
         internal override UserData ContentCheckConfig => NIN_Balance_Content;
         internal override bool IncludePot => NIN_Opener_Potion;
+
+        protected bool HasOpeningMudra() => CurrentNinjutsu switch
+        {
+            Ninjutsu => MudraCharges == 2,
+            var prepared => prepared == (MinOpenerLevel == 70 ? Raiton : Suiton) && MudraCharges >= 1
+        };
+
         public override bool HasCooldowns()
         {
-            if (GetRemainingCharges(Ten) < 1) return false;
+            if (!HasOpeningMudra()) return false;
+            if (IsOnCooldown(Meisui)) return false;
             if (IsOnCooldown(Mug)) return false;
             if (IsOnCooldown(TenChiJin)) return false;
             if (IsOnCooldown(PhantomKamaitachi)) return false;
@@ -1091,8 +1109,7 @@ internal partial class NIN
         public override int MaxOpenerLevel => MinOpenerLevel;
 
         public override bool HasCooldowns() =>
-            (CurrentNinjutsu == Ninjutsu && MudraCharges == 2 ||
-             CurrentNinjutsu == (MinOpenerLevel == 70 ? Raiton : Suiton) && MudraCharges >= 1) &&
+            HasOpeningMudra() &&
             ActionLearned(TenChiJin) &&
             IsOffCooldown(TenChiJin) &&
             IsOffCooldown(Dokumori) &&

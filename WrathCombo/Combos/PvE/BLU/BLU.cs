@@ -393,6 +393,7 @@ internal partial class BLU : Caster
                     return MoonFlute;
             }
 
+            bool dotOpener = IsEnabled(Preset.BLU_NewMoonFluteOpener_DoTOpener);
             if (HasHealerMimicry && LocalPlayer.HasStatus(Buffs.MoonFlute))
             {
                 if (CanWeave())
@@ -428,7 +429,13 @@ internal partial class BLU : Caster
                 if (ActionReady(TripleTrident))
                     return TripleTrident;
 
-                if (ActionReady(WingedReprobation))
+                if (dotOpener)
+                {
+                    uint dot = OpenerDoT();
+                    if (dot != 0)
+                        return dot;
+                }
+                else if (ActionReady(WingedReprobation))
                     return OriginalHook(WingedReprobation);
 
                 if (IsSpellActive(SonicBoom))
@@ -449,10 +456,10 @@ internal partial class BLU : Caster
             if (UseConvictionMarcato(ref actionID))
                 return actionID;
 
-            if (IsEnabled(Preset.BLU_NewMoonFluteOpener_DoTOpener))
+            if (dotOpener)
             {
-                if ((!CurrentTarget.HasStatus(Debuffs.BreathOfMagic, true) && IsSpellActive(BreathOfMagic)) ||
-                    (!CurrentTarget.HasStatus(Debuffs.MortalFlame, true) && IsSpellActive(MortalFlame)))
+                uint dot = OpenerDoT();
+                if (dot != 0)
                 {
                     if (ActionReady(Bristle) && !LocalPlayer.HasStatus(Buffs.Bristle))
                         return Bristle;
@@ -463,11 +470,7 @@ internal partial class BLU : Caster
                     if (ActionReady(SeaShanty))
                         return SeaShanty;
 
-                    if (IsSpellActive(BreathOfMagic) && !CurrentTarget.HasStatus(Debuffs.BreathOfMagic, true))
-                        return BreathOfMagic;
-
-                    if (IsSpellActive(MortalFlame) && !CurrentTarget.HasStatus(Debuffs.MortalFlame, true))
-                        return MortalFlame;
+                    return dot;
                 }
             }
             else
@@ -492,10 +495,10 @@ internal partial class BLU : Caster
             if (ActionReady(ShockStrike))
                 return ShockStrike;
 
-            if (ActionReady(BeingMortal) && IsNotEnabled(Preset.BLU_NewMoonFluteOpener_DoTOpener))
+            if (!dotOpener && ActionReady(BeingMortal))
                 return BeingMortal;
 
-            if (ActionReady(WingedReprobation))
+            if (!dotOpener && ActionReady(WingedReprobation))
                 return OriginalHook(WingedReprobation);
 
             if (!HasHealerMimicry &&
@@ -515,7 +518,7 @@ internal partial class BLU : Caster
                 LocalPlayer.HasStatus(Role.Buffs.Swiftcast))
                 return MatraMagic;
 
-            if (ActionReady(BeingMortal) && IsEnabled(Preset.BLU_NewMoonFluteOpener_DoTOpener))
+            if (dotOpener && ActionReady(BeingMortal))
                 return BeingMortal;
 
             if (ActionReady(PhantomFlurry))

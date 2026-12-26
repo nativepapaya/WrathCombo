@@ -84,13 +84,13 @@ internal partial class SAM
             !InActionRange(OriginalHook(TsubameGaeshi)))
             return false;
 
+        if (LocalPlayer.HasStatus(Buffs.TendoKaeshiSetsugekkaReady))
+            return true;
+
         if (onAoE)
             return LocalPlayer.HasStatus(Buffs.TsubameReady) ||
                    LocalPlayer.HasStatus(Buffs.KaeshiGokenReady) ||
                    LocalPlayer.HasStatus(Buffs.TendoKaeshiGokenReady);
-
-        if (LocalPlayer.HasStatus(Buffs.TendoKaeshiSetsugekkaReady))
-            return true;
 
         if (!LocalPlayer.HasStatus(Buffs.TsubameReady))
             return false;
@@ -631,6 +631,10 @@ internal partial class SAM
     {
         public override Preset Preset => Preset.SAM_ST_Adv_Opener;
 
+        // Shoha and Kaeshi depend on the cast landing, not just starting.
+        internal override bool RequiresActionEffect(uint actionId) =>
+            MinOpenerLevel >= 80 && actionId is OgiNamikiri or MidareSetsugekka or TendoSetsugekka;
+
         internal override UserData ContentCheckConfig => SAM_Balance_Content;
         internal override bool IncludePot => SAM_ST_Opener_Potion;
 
@@ -654,7 +658,8 @@ internal partial class SAM
 
         protected static bool TendoKaeshiUnavailable() =>
             !HasStatusEffect(Buffs.TsubameReady) &&
-            !HasStatusEffect(Buffs.TendoKaeshiSetsugekkaReady);
+            !HasStatusEffect(Buffs.TendoKaeshiSetsugekkaReady) &&
+            !JustUsed(TendoSetsugekka);
 
         protected static bool ShohaUnavailable() =>
             MeditationStacks < 3 &&

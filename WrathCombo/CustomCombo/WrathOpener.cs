@@ -22,6 +22,9 @@ public abstract class WrathOpener
     private int openerStep;
     private static WrathOpener? currentOpener;
     private uint lastEffectSequence;
+    private int previousActionStep;
+    private DateTime? expectedPull;
+    private bool awaitingNewCountdown;
 
     internal virtual bool RequiresActionEffect(uint actionId) => false;
 
@@ -33,21 +36,9 @@ public abstract class WrathOpener
 
         if (item)
         {
-            var normalisedAction = actionId >= 1_000_000 ? actionId -= 1_000_000 : actionId;
-            var normalisedCustom = CurrentOpenerAction >= All.Items ? CurrentOpenerAction -= All.Items : CurrentOpenerAction;
-
-            if (normalisedAction == normalisedCustom)
-            {
-                OpenerStep++;
-                if (OpenerStep > OpenerActions.Count)
-                {
-                    CurrentState = OpenerState.OpenerFinished;
-                    return;
-                }
-
-                PreviousOpenerAction = CurrentOpenerAction;
-                CurrentOpenerAction = OpenerActions[OpenerStep - 1].Invoke();
-            }
+            var normalisedAction = actionId >= 1_000_000 ? actionId - 1_000_000 : actionId;
+            if (CurrentOpenerAction < All.Items || normalisedAction != CurrentOpenerAction - All.Items)
+                return;
         }
         else
         {
@@ -62,21 +53,23 @@ public abstract class WrathOpener
                 lastEffectSequence = sequence;
             }
 
-            if (actionId == CurrentOpenerAction ||
-                this is NIN.NINOpenerBase && NIN.MudraSigns.Contains(actionId) && NIN.MudraToBase(actionId) == NIN.MudraToBase(CurrentOpenerAction) ||
-                AllowUpgradeSteps.Contains(OpenerStep) && OriginalHook(CurrentOpenerAction) == actionId)
-            {
-                OpenerStep++;
-                if (OpenerStep > OpenerActions.Count)
-                {
-                    CurrentState = OpenerState.OpenerFinished;
-                    return;
-                }
-
-                PreviousOpenerAction = CurrentOpenerAction;
-                CurrentOpenerAction = OpenerActions[OpenerStep - 1].Invoke();
-            }
+            if (actionId != CurrentOpenerAction &&
+                !(this is NIN.NINOpenerBase && NIN.MudraSigns.Contains(actionId) && NIN.MudraToBase(actionId) == NIN.MudraToBase(CurrentOpenerAction)) &&
+                !(AllowUpgradeSteps.Contains(OpenerStep) && OriginalHook(CurrentOpenerAction) == actionId))
+                return;
         }
+
+        // Polling can skip several optional steps before a hardcast finishes.
+        previousActionStep = OpenerStep;
+        PreviousOpenerAction = item ? CurrentOpenerAction : actionId;
+        OpenerStep++;
+        if (OpenerStep > OpenerActions.Count)
+        {
+            CurrentState = OpenerState.OpenerFinished;
+            return;
+        }
+
+        CurrentOpenerAction = OpenerActions[OpenerStep - 1].Invoke();
     }
 
     public virtual OpenerState CurrentState
@@ -195,6 +188,30 @@ public abstract class WrathOpener
 
     private bool SilenceOutput = false;
 
+    private bool ShouldSkip(int step)
+    {
+        foreach (var (steps, condition) in SkipSteps)
+            if (Array.IndexOf(steps, step) >= 0 && condition())
+                return true;
+        return false;
+    }
+
+    // Watch the falling edge even when no hotbar query occurs between cancel and the old pull time.
+    internal void CheckCountdownCancellation()
+    {
+        if (expectedPull is not { } pull || CountdownActive)
+            return;
+
+        expectedPull = null;
+        // The countdown can disappear a frame before the projected zero.
+        if (currentState != OpenerState.OpenerReady || InCombat() || PartyInCombat() ||
+            (pull - DateTime.Now).TotalSeconds <= 0.1 || ShouldSkip(1))
+            return;
+
+        ResetOpener(stayReady: true);
+        awaitingNewCountdown = true;
+    }
+
     public unsafe bool FullOpener(ref uint actionID)
     {
         if (IsOccupied())
@@ -224,6 +241,25 @@ public abstract class WrathOpener
         if (CurrentState is not (OpenerState.OpenerReady or OpenerState.InOpener))
             return false;
 
+        if (PrepullDelays.Count > 0)
+        {
+            CheckCountdownCancellation();
+            if (awaitingNewCountdown)
+            {
+                // A pre-pull buff may already be on cooldown. Do not hand the button to
+                // the normal rotation while the cancelled pull is still blocked.
+                if (!PartyInCombat() && !ShouldSkip(1))
+                {
+                    actionID = All.Cease;
+                    return true;
+                }
+                awaitingNewCountdown = false;
+            }
+
+            if (CountdownActive && !InCombat() && !PartyInCombat())
+                expectedPull = DateTime.Now.AddSeconds(CountdownRemaining);
+        }
+
         if (OpenerStep == 1 && !ActionWatching.UpdatingActions && !HasCooldowns())
         {
             ResetOpener();
@@ -244,14 +280,15 @@ public abstract class WrathOpener
                 if (Array.IndexOf(Steps, OpenerStep) < 0)
                     continue;
 
-                if (DelayedStep != OpenerStep)
+                float wait = InCombat() || PartyInCombat() ? 0 : HoldDelay();
+                if (DelayedStep != OpenerStep || wait > 0 || DelayedSecs > 0)
                 {
                     DelayedAt = DateTime.Now;
                     DelayedStep = OpenerStep;
-                    DelayedSecs = HoldDelay();
+                    DelayedSecs = wait;
                 }
 
-                if (DelayedStep == OpenerStep && (DateTime.Now - DelayedAt).TotalSeconds < DelayedSecs && !PartyInCombat())
+                if (wait > 0)
                 {
                     ActionWatching.TimeLastActionUsed = DateTime.Now; //Hacky workaround for TN jobs
                     actionID = All.Cease;
@@ -301,13 +338,21 @@ public abstract class WrathOpener
                 }
             }
 
+            // Never commit a conditional skip against the pre-cast gauge or status list.
+            if (OpenerStep > 1 && (castingPrevious || ActionWatching.UpdatingActions) &&
+                SkipSteps.Any(x => Array.IndexOf(x.Steps, OpenerStep) >= 0))
+            {
+                actionID = All.Cease;
+                return true;
+            }
+
             var action = OpenerActions[OpenerStep - 1]();
             if (AllowUpgradeSteps.Contains(OpenerStep))
                 action = OriginalHook(action);
             CurrentOpenerAction = action;
 
             if ((action >= All.Items && (action == All.Items || !IncludePot || !Items.ItemReady(action - All.Items))) ||
-                SkipSteps.Any(x => Array.IndexOf(x.Steps, OpenerStep) >= 0 && x.Condition()) ||
+                ShouldSkip(OpenerStep) ||
                 (action == RoleActions.Melee.TrueNorth && !TargetNeedsPositionals()))
             {
                 Svc.Log.Debug($"Skipping opener step {OpenerStep}");
@@ -357,6 +402,9 @@ public abstract class WrathOpener
         SkippingStep = 0;
         StopSkippingAt = null;
         lastEffectSequence = 0;
+        previousActionStep = 0;
+        expectedPull = null;
+        awaitingNewCountdown = false;
         PreviousOpenerAction = 0;
         OpenerStep = stayReady ? 1 : 0;
         CurrentOpenerAction = 0;
@@ -426,12 +474,18 @@ public abstract class WrathOpener
 
     private static void RevertInterruptedCasts(uint interruptedAction)
     {
-        if (CurrentOpener?.CurrentState is OpenerState.OpenerReady or OpenerState.InOpener)
-        {
-            if (CurrentOpener?.OpenerStep > 1 && interruptedAction == CurrentOpener.PreviousOpenerAction &&
-                !CurrentOpener.RequiresActionEffect(interruptedAction))
-                CurrentOpener.OpenerStep -= 1;
-        }
+        if (CurrentOpener is not { CurrentState: OpenerState.OpenerReady or OpenerState.InOpener } opener ||
+            opener.previousActionStep == 0 || interruptedAction != opener.PreviousOpenerAction ||
+            opener.RequiresActionEffect(interruptedAction))
+            return;
+
+        opener.OpenerStep = opener.previousActionStep;
+        opener.CurrentOpenerAction = interruptedAction;
+        opener.previousActionStep = 0;
+        opener.PreviousOpenerAction = 0;
+        opener.DelayedStep = 0;
+        opener.StopSkippingAt = null;
+        opener.SkippingStep = 0;
     }
 
     public static string OpenerStatus()

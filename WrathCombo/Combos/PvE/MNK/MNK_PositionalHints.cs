@@ -29,7 +29,7 @@ internal partial class MNK
 
         if (LocalPlayer.HasStatus(Buffs.PerfectBalance))
         {
-            if (!SolarNadi && LunarNadi && Gauge.BeastChakra[0] is BeastChakra.None)
+            if (NextPerfectBalanceForm(onAoE: false) is BeastChakra.Coeurl)
                 ReportCoeurlPositional(1);
             else
                 ClearUpcomingPositional();

@@ -309,7 +309,7 @@ internal partial class PCT
             return true;
         }
         
-        if (holyInWhiteEnabled && HasPaint) //Move with Holy, will spend Hyper Fantasia though not ideal. Sit still kids
+        if (holyInWhiteEnabled && HasPaint && !LocalPlayer.HasStatus(Buffs.MonochromeTones))
         {
             actionID = OriginalHook(HolyInWhite);
             return true;

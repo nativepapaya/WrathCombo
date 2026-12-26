@@ -263,7 +263,7 @@ internal partial class RPR : Melee
 
             //Gibbet/Gallows
             if (IsEnabled(Preset.RPR_ST_GibbetGallows) &&
-                UseGibbetGallowsGCD(enshroudEnabled: IsEnabled(Preset.RPR_ST_Enshroud)) &&
+                UseGibbetGallowsGCD() &&
                 UseAdvancedGibbetGallows(ref actionID))
                 return actionID;
 
@@ -362,7 +362,7 @@ internal partial class RPR : Melee
                 return PlentifulHarvest;
 
             if (IsEnabled(Preset.RPR_AoE_Guillotine) &&
-                UseGuillotine(enshroudEnabled: IsEnabled(Preset.RPR_AoE_Enshroud)))
+                UseGuillotine())
                 return OriginalHook(Guillotine);
 
             if (UseEnshroudComboGCD(ref actionID, true,
@@ -451,17 +451,14 @@ internal partial class RPR : Melee
                 (LocalPlayer.Status(Buffs.SoulReaver).Stacks is 2 || LocalPlayer.HasStatus(Buffs.Executioner)))
                 return Role.TrueNorth;
 
-            if (ogcd)
-            {
-                if (ActionReady(Enshroud) || LocalPlayer.HasStatus(Buffs.IdealHost))
-                    return Enshroud;
-
-                if (TryBloodStalkGrimSwatheEnshroudWeaves(ref actionID))
-                    return actionID;
-            }
-
-            if (enshroudCombo && UseBloodStalkGrimSwatheEnshroudGCD(ref actionID))
+            if (gibbetGallows && UseBloodStalkGrimSwatheSoulReaverGCD(ref actionID))
                 return actionID;
+
+            if ((enshroudCombo || ogcd) && UseBloodStalkGrimSwatheEnshroud(ref actionID, enshroudCombo, ogcd))
+                return actionID;
+
+            if (ogcd && (ActionReady(Enshroud) || LocalPlayer.HasStatus(Buffs.IdealHost)))
+                return Enshroud;
 
             if (!enshroudCombo && sacrificiumOnly &&
                 LocalPlayer.HasStatus(Buffs.Enshrouded) && LocalPlayer.HasStatus(Buffs.Oblatio))
@@ -472,9 +469,6 @@ internal partial class RPR : Melee
                 !LocalPlayer.HasStatus(Buffs.SoulReaver) &&
                 !LocalPlayer.HasStatus(Buffs.Executioner))
                 return Gluttony;
-
-            if (gibbetGallows)
-                UseBloodStalkGrimSwatheSoulReaverGCD(ref actionID, enshroudCombo);
 
             return actionID;
         }
@@ -491,11 +485,11 @@ internal partial class RPR : Melee
 
             bool enshroudCombo = IsEnabled(Preset.RPR_BloodStalkEnshroudCombo_Enshroud);
 
-            if (enshroudCombo && UseBloodStalkGrimSwatheEnshroudGCD(ref actionID))
+            if (enshroudCombo && UseBloodStalkGrimSwatheEnshroud(ref actionID, enshroudCombo))
                 return actionID;
 
             if (IsEnabled(Preset.RPR_BloodStalkEnshroudCombo_BloodSwatheCombo))
-                UseBloodStalkGrimSwatheSoulReaverGCD(ref actionID, enshroudCombo);
+                UseBloodStalkGrimSwatheSoulReaverGCD(ref actionID);
 
             return actionID;
         }
@@ -607,37 +601,15 @@ internal partial class RPR : Melee
 
         protected override uint Invoke(uint actionID)
         {
-            if (actionID is not (Gibbet or Gallows or Guillotine))
+            if (actionID is not (Gibbet or Gallows or Guillotine) || !LocalPlayer.HasStatus(Buffs.Enshrouded))
                 return actionID;
 
-            switch (actionID)
-            {
-                case Gibbet or Gallows when LocalPlayer.HasStatus(Buffs.Enshrouded):
-                    {
-                        if (Gauge is { LemureShroud: 1, VoidShroud: 0 } && ActionLearned(Communio))
-                            return Communio;
+            bool onAoE = actionID is Guillotine;
+            if (VoidShroud >= 2 && IsEnabled(Preset.RPR_LemureOnGGG) &&
+                ActionLearned(onAoE ? LemuresScythe : LemuresSlice) && CanWeave())
+                return OriginalHook(onAoE ? GrimSwathe : BloodStalk);
 
-                        if (IsEnabled(Preset.RPR_LemureOnGGG) &&
-                            VoidShroud >= 2 && ActionLearned(LemuresSlice) && CanWeave())
-                            return OriginalHook(BloodStalk);
-
-                        break;
-                    }
-
-                case Guillotine when LocalPlayer.HasStatus(Buffs.Enshrouded):
-                    {
-                        if (Gauge is { LemureShroud: 1, VoidShroud: 0 } && ActionLearned(Communio))
-                            return Communio;
-
-                        if (IsEnabled(Preset.RPR_LemureOnGGG) &&
-                            VoidShroud >= 2 && ActionLearned(LemuresScythe) && CanWeave())
-                            return OriginalHook(GrimSwathe);
-
-                        break;
-                    }
-            }
-
-            return actionID;
+            return UseCommunio() ? Communio : actionID;
         }
     }
 }

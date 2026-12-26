@@ -61,26 +61,8 @@ internal partial class BST : Melee
                         return Calamity;
                 }
 
-                if (CanStartInstinctualCombo || InInstinctualCombo)
-                {
-                    bool cantOmniDirection = !ActionLearned(ClockwiseInstinctualAction) || !ActionLearned(CounterClockwiseInstinctualAction);
-                    if (RallyStackFocus is RallyingType.None or RallyingType.Rally || (cantOmniDirection && !ActionLearned(CounterClockwiseInstinctualAction))) //Prioritize our stacks
-                    {
-                        if (ActionReady(Trick))
-                            return Trick;
-
-                        if (ActionReady(ClockwiseInstinctualAction))
-                            return ClockwiseInstinctualAction;
-                    }
-                    else
-                    {
-                        if (ActionReady(CounterClockwiseInstinctualAction))
-                            return CounterClockwiseInstinctualAction;
-
-                        if (ActionReady(Trick))
-                            return Trick;
-                    }
-                }
+                if ((CanStartInstinctualCombo || InInstinctualCombo) && IntentionalCombo(out var intentional))
+                    return intentional;
             }
             else if (ActionLearned(InstinctualComboAxe))
             {
@@ -213,24 +195,7 @@ internal partial class BST : Melee
             if ((!playerTpMet || !beastTpMet) && !InInstinctualCombo)
                 return All.Cease;
 
-            if (RallyStackFocus is RallyingType.None or RallyingType.Rally) //Prioritize our stacks
-            {
-                if (ActionReady(Trick))
-                    return Trick;
-
-                if (ActionReady(ClockwiseInstinctualAction))
-                    return ClockwiseInstinctualAction;
-            }
-            else
-            {
-                if (ActionReady(CounterClockwiseInstinctualAction))
-                    return CounterClockwiseInstinctualAction;
-
-                if (ActionReady(Trick))
-                    return Trick;
-            }
-
-            return actionID;
+            return IntentionalCombo(out var intentional) ? intentional : All.Cease;
         }
     }
 

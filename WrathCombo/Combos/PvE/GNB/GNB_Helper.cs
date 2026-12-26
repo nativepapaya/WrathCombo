@@ -3,6 +3,7 @@ using Dalamud.Game.ClientState.JobGauge.Types;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using WrathCombo.Combos.PvE.ALL;
 using WrathCombo.CustomComboNS;
 using WrathCombo.CustomComboNS.Functions;
@@ -64,9 +65,8 @@ internal partial class GNB : Tank
             ;
     private static bool CanFB
         => ActionLearned(FatedBrand) && //unlocked
-            InActionRange(FatedBrand) && //in range
-            LocalPlayer.HasStatus(Buffs.ReadyToRaze) //has required buff
-            ;
+            LocalPlayer.HasStatus(Buffs.ReadyToRaze) &&
+            EnemiesInRange(FatedBrand).Any();
     private static bool CanContinueAny => CanContinue || CanHV || CanFB //any of the 3 continuation actions are available
             ;
     #endregion
@@ -954,7 +954,7 @@ internal partial class GNB : Tank
         BlastingZone = 16165, //Lv80, instant, 30.0s CD (group 4), range 3, single-target, targets=hostile
         Hypervelocity = 25759, //Lv86, instant, 1.0s CD (group 0), range 5, single-target, targets=hostile
         DoubleDown = 25760, //Lv90, instant, 60.0s CD (group 12/57), range 0, AOE 5 circle, targets=self
-        FatedBrand = 36936, //Lv96, instant, 1.0s CD, (group 0), range 5, AOE, targets=hostile
+        FatedBrand = 36936, //Lv96, instant, 1.0s CD, (group 0), range 0, AOE 5 circle, targets=self
         ReignOfBeasts = 36937, //Lv100, instant, GCD, range 3, single-target, targets=hostile
         NobleBlood = 36938, //Lv100, instant, GCD, range 3, single-target, targets=hostile
         LionHeart = 36939, //Lv100, instant, GCD, range 3, single-target, targets=hostile

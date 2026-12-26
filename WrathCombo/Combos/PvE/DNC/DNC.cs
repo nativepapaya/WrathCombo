@@ -906,15 +906,11 @@ internal partial class DNC : PhysicalRanged
                   Gauge.Esprit >= 50))) // emergency use
                 return OriginalHook(DanceOfTheDawn);
 
-            // AoE Saber Dance (Emergency Use)
+            // AoE Saber Dance
             if (IsEnabled(Preset.DNC_AoE_Adv_SaberDance) &&
                 ActionReady(SaberDance) &&
-                (Gauge.Esprit >=
-                 DNC_AoE_Adv_SaberThreshold || // above esprit threshold use
-                 (LocalPlayer.HasStatus(Buffs.TechnicalFinish) &&
-                  Gauge.Esprit >=
-                  50)) && // will overcap with Tillana if not used
-                ActionReady(SaberDance))
+                (Gauge.Esprit >= DNC_AoE_Adv_SaberThreshold ||
+                 LocalPlayer.HasStatus(Buffs.TechnicalFinish) && Gauge.Esprit >= 50))
                 return SaberDance;
 
             if (LocalPlayer.HasStatus(Buffs.FlourishingStarfall))
@@ -925,17 +921,6 @@ internal partial class DNC : PhysicalRanged
                 IsEnabled(Preset.DNC_AoE_Adv_Tillana) &&
                 ActionLearned(Tillana))
                 return Tillana;
-
-            // AoE Saber Dance
-            if (IsEnabled(Preset.DNC_AoE_Adv_SaberDance) &&
-                ActionReady(SaberDance) &&
-                Gauge.Esprit >=
-                DNC_ST_Adv_SaberThreshold || // Above esprit threshold use
-                (LocalPlayer.HasStatus(Buffs.TechnicalFinish) &&
-                 Gauge.Esprit >= 50) && // Burst
-                (GetCooldownRemainingTime(TechnicalStep) > 5 ||
-                 IsOffCooldown(TechnicalStep))) // Tech is up
-                return SaberDance;
 
             // AoE combos and burst attacks
             if (ActionLearned(Bladeshower) &&

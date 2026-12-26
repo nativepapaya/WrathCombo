@@ -19,7 +19,7 @@ internal partial class BLU
     private static bool _surpanakhaReady;
 
     private static IGameObject? Target =>
-        SimpleTarget.HardTarget.IfHostile() ??
+        CurrentTarget.IfHostile() ??
         SimpleTarget.LastHostileHardTarget;
 
     private static bool WantDoT(uint spell, ushort debuff)
@@ -27,11 +27,28 @@ internal partial class BLU
         if (!ActionReady(spell) || JustUsed(spell))
             return false;
 
-        if (Target is null || !Target.CanApplyStatus(debuff))
-            return false;
+        var target = Target;
+        return target is not null && target.CanApplyStatus(debuff) &&
+               target.Status(debuff, true).RemainingTimeOrZero() <= BLU_DoTTime;
+    }
 
-        return !Target.HasStatus(debuff, true) ||
-               Target.Status(debuff, true).RemainingTimeOrZero() <= BLU_DoTTime;
+    private static uint OpenerDoT(bool starting = false)
+    {
+        var target = Target;
+        if (target is null)
+            return 0;
+
+        if (ActionReady(BreathOfMagic) && !target.HasStatus(Debuffs.BreathOfMagic, true) &&
+            target.CanApplyStatus(Debuffs.BreathOfMagic) && !target.IsImmuneToStatus(Debuffs.BreathOfMagic))
+            return BreathOfMagic;
+
+        // Mortal Flame needs an engaged target. Rose can pull before Moon Flute.
+        if (ActionReady(MortalFlame) && !target.HasStatus(Debuffs.MortalFlame, true) &&
+            target.CanApplyStatus(Debuffs.MortalFlame) && !target.IsImmuneToStatus(Debuffs.MortalFlame) &&
+            (target.IsInCombat() || (starting && ActionReady(RoseOfDestruction))))
+            return MortalFlame;
+
+        return 0;
     }
 
     private static bool UseDoT(ref uint actionID, bool tank)
@@ -561,19 +578,18 @@ internal partial class BLU
             ([4], () => !BLU_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining))
         ];
 
-        // Moon Flute locks out spells afterwards. Don't start a buff-only burst
-        // when the equipped spellbook has no attacks for the selected route.
+        // JustUsed resets on combat exit. ActionReady also checks the active spellbook.
         public override bool HasCooldowns() =>
-            ActionReady(MoonFlute) &&
-            (IsSpellActive(TripleTrident) || IsSpellActive(Nightbloom) ||
-             IsSpellActive(FeatherRain) || IsSpellActive(SeaShanty) ||
-             IsSpellActive(ShockStrike) || IsSpellActive(BeingMortal) ||
-             IsSpellActive(Surpanakha) || IsSpellActive(PhantomFlurry) ||
-             (!BLU_ManualJKick && IsSpellActive(JKick)) ||
-             (IsSpellActive(MatraMagic) && HasDPSMimicry) ||
+            !JustUsed(MoonFlute, 120f) && ActionReady(MoonFlute) &&
+            (ActionReady(TripleTrident) || ActionReady(Nightbloom) ||
+             ActionReady(FeatherRain) || ActionReady(SeaShanty) ||
+             ActionReady(ShockStrike) || ActionReady(BeingMortal) ||
+             ActionReady(Surpanakha) || ActionReady(PhantomFlurry) ||
+             (!BLU_ManualJKick && ActionReady(JKick)) ||
+             (ActionReady(MatraMagic) && HasDPSMimicry) ||
              (this is BLUMoonFluteDoTOpener
-                 ? IsSpellActive(BreathOfMagic) || IsSpellActive(MortalFlame)
-                 : IsSpellActive(WingedReprobation)));
+                 ? OpenerDoT(starting: true) != 0
+                 : ActionReady(WingedReprobation)));
     }
 
     internal class BLUMoonFluteOpener : BLUOpenerBase
@@ -631,11 +647,6 @@ internal partial class BLU
 
     internal class BLUMoonFluteDoTOpener : BLUOpenerBase
     {
-        internal static uint BreathOfMagicOrMortalFlame =>
-            !IsSpellActive(BreathOfMagic) || Target.HasStatus(Debuffs.BreathOfMagic, true)
-                ? MortalFlame
-                : BreathOfMagic;
-
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
@@ -649,7 +660,7 @@ internal partial class BLU
             () => Bristle, // 9
             () => FeatherRain.Retarget(SonicBoom, CurrentTarget), // 10
             () => SeaShanty, // 11
-            () => BreathOfMagicOrMortalFlame, // 12
+            () => OpenerDoT(), // 12
             () => ShockStrike, // 13
             () => Bristle, // 14
             () => Role.Swiftcast, // 15
@@ -674,7 +685,7 @@ internal partial class BLU
             ([9], () => !IsSpellActive(Bristle) || LocalPlayer.HasStatus(Buffs.Bristle)),
             ([10], () => !IsSpellActive(FeatherRain) || !ActionReady(FeatherRain)),
             ([11], () => !IsSpellActive(SeaShanty) || !ActionReady(SeaShanty)),
-            ([12], () => !IsSpellActive(BreathOfMagic) && !IsSpellActive(MortalFlame)),
+            ([12], () => OpenerDoT() == 0),
             ([13], () => !IsSpellActive(ShockStrike) || !ActionReady(ShockStrike)),
             ([14], () => HasHealerMimicry || !IsSpellActive(Bristle) || LocalPlayer.HasStatus(Buffs.Bristle)),
             ([15], () => HasHealerMimicry || !ActionReady(Role.Swiftcast)),

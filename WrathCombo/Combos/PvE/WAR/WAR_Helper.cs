@@ -144,7 +144,8 @@ internal partial class WAR : Tank
         public WAROpenerMaxLevel1() => SkipSteps.Add(([11, 13, 15], SkipOnslaught));
 
         public override bool HasCooldowns() =>
-            base.HasCooldowns() && GetRemainingCharges(Onslaught) >= 3;
+            base.HasCooldowns() &&
+            (WAR_ST_BalanceOpener_GapcloserChoice == 0 || GetRemainingCharges(Onslaught) >= 3);
 
         public override List<Func<uint>> OpenerActions { get; set; } =
         [

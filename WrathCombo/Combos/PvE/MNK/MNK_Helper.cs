@@ -23,71 +23,44 @@ internal partial class MNK
         if (!LocalPlayer.HasStatus(Buffs.PerfectBalance))
             return false;
 
-        if (onAoE)
+        switch (NextPerfectBalanceForm(onAoE))
         {
-            // Open Lunar
-            if (!LunarNadi || BothNadisOpen || !SolarNadi && !LunarNadi)
-            {
-                actionID = OriginalHook(ArmOfTheDestroyer);
+            case BeastChakra.OpoOpo:
+                actionID = onAoE ? OriginalHook(ArmOfTheDestroyer) : OpoFormGCD();
                 return true;
-            }
-
-            // Open Solar
-            if (!SolarNadi && LunarNadi)
-            {
-                if (Gauge.BeastChakra[0] is BeastChakra.None)
-                {
-                    actionID = OriginalHook(ArmOfTheDestroyer);
-                    return true;
-                }
-
-                if (Gauge.BeastChakra[1] is BeastChakra.None &&
-                    ActionLearned(FourPointFury))
-                {
-                    actionID = FourPointFury;
-                    return true;
-                }
-
-                if (Gauge.BeastChakra[2] is BeastChakra.None)
-                {
-                    actionID = Rockbreaker;
-                    return true;
-                }
-            }
-
-            return false;
+            case BeastChakra.Raptor:
+                actionID = onAoE ? FourPointFury : RaptorFormGCD();
+                return true;
+            case BeastChakra.Coeurl:
+                actionID = onAoE ? Rockbreaker : CoeurlFormGCD();
+                return true;
+            default:
+                return false;
         }
+    }
 
-        // Open Lunar
-        if (!LunarNadi || BothNadisOpen || !SolarNadi && !LunarNadi)
-        {
-            actionID = OpoFormGCD();
-            return true;
-        }
+    private static BeastChakra NextPerfectBalanceForm(bool onAoE)
+    {
+        var gauge = Gauge;
+        if (gauge.Nadi is not Nadi.Lunar)
+            return BeastChakra.OpoOpo;
 
-        // Open Solar
-        if (!SolarNadi && LunarNadi)
-        {
-            if (Gauge.BeastChakra[0] is BeastChakra.None)
-            {
-                actionID = CoeurlFormGCD();
-                return true;
-            }
+        // Solar needs three distinct forms, even when switching between ST and AoE.
+        bool Has(BeastChakra form) =>
+            gauge.BeastChakra1 == form || gauge.BeastChakra2 == form || gauge.BeastChakra3 == form;
 
-            if (Gauge.BeastChakra[1] is BeastChakra.None)
-            {
-                actionID = RaptorFormGCD();
-                return true;
-            }
+        if (!Has(BeastChakra.None))
+            return BeastChakra.None;
 
-            if (Gauge.BeastChakra[2] is BeastChakra.None)
-            {
-                actionID = OpoFormGCD();
-                return true;
-            }
-        }
+        var first = onAoE ? BeastChakra.OpoOpo : BeastChakra.Coeurl;
+        if (!Has(first))
+            return first;
 
-        return false;
+        if (!Has(BeastChakra.Raptor) && (!onAoE || ActionLearned(FourPointFury)))
+            return BeastChakra.Raptor;
+
+        var last = onAoE ? BeastChakra.Coeurl : BeastChakra.OpoOpo;
+        return Has(last) ? BeastChakra.None : last;
     }
 
     #endregion
@@ -585,7 +558,7 @@ internal partial class MNK
     internal static MNKLvl100SLOpener Lvl100SLOpener = new();
     internal static MNKLvl100DMUOpener DMUOpener = new();
 
-    internal abstract class MNKOpenerBase : WrathOpener
+    internal abstract class MNKOpenerBase(float stepFourLead = 0) : WrathOpener
     {
         public override Preset Preset => Preset.MNK_STUseOpener;
 
@@ -602,7 +575,8 @@ internal partial class MNK
         public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
         [
             ([2], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 8)),
-            ([3], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 5))
+            ([3], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 5)),
+            ([4], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - stepFourLead))
         ];
 
         public override bool HasCooldowns() =>
@@ -633,7 +607,6 @@ internal partial class MNK
         public MNKSyncedOpener(int level, bool solarFirst)
         {
             MinOpenerLevel = level;
-            PrepullDelays.Add(([4], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining)));
             SkipSteps.Add(([12], () => Chakra < 5));
 
             OpenerActions =
@@ -835,10 +808,11 @@ internal partial class MNK
             () => DragonKick // 23
         ];
 
-        public MNKLvl100DMUOpener()
+        public MNKLvl100DMUOpener() : base(stepFourLead: 2)
         {
-            base.SkipSteps.Add(([11], () => Chakra < 5));
-            base.PrepullDelays.Add(([4], () => !MNK_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 2)));
+            // Only Riddle of Wind is early. Dragon Kick can be pressed as soon as its lock clears.
+            PrepullDelays.Add(([5], () => MNK_Opener_PrepullBlock ? CountdownRemaining : 0));
+            SkipSteps.Add(([11], () => Chakra < 5));
         }
     }
 
@@ -857,12 +831,6 @@ internal partial class MNK
     private static int CoeurlStacks => Gauge.CoeurlFury;
 
     private static Nadi NadiFlag => Gauge.Nadi;
-
-    private static bool BothNadisOpen => NadiFlag.HasFlag(Nadi.Lunar) && NadiFlag.HasFlag(Nadi.Solar);
-
-    private static bool SolarNadi => NadiFlag is Nadi.Solar;
-
-    private static bool LunarNadi => NadiFlag is Nadi.Lunar;
 
     private static int BlitzTimer => Gauge.BlitzTimeRemaining / 1000;
 

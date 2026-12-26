@@ -183,8 +183,8 @@ internal partial class VPR
         UsesBurstAlignment && ActionLearned(SerpentsIre) && IreCD is > 0 and <= IreDualWieldWindow;
 
     private static bool InTwinbladeCombo =>
-        UsedVicewinder || UsedHuntersCoil || UsedSwiftskinsCoil ||
-        UsedVicepit || UsedHuntersDen || UsedSwiftskinsDen;
+        DreadCombo is DreadCombo.Dreadwinder or DreadCombo.HuntersCoil or DreadCombo.SwiftskinsCoil
+            or DreadCombo.PitOfDread or DreadCombo.HuntersDen or DreadCombo.SwiftskinsDen;
 
     private static bool ShouldHoldNewTwinblade =>
         ShouldHoldTwinbladeForIre && !InTwinbladeCombo && !IsEmpowermentExpiring(4);
@@ -345,46 +345,38 @@ internal partial class VPR
         return false;
     }
 
-    private static bool UseViceTwinWeaves(ref uint actionID, bool onAoE, bool enabled, bool requireMelee = true,
-        bool ignoreRange = false)
+    // Venom survives the final Coil/Den, when DreadCombo no longer identifies the chain.
+    private static bool UseViceTwinWeaves(ref uint actionID, bool? dedicatedAoE = null)
     {
-        if (!enabled || LocalPlayer.HasStatus(Buffs.Reawakened))
+        if (LocalPlayer.HasStatus(Buffs.Reawakened))
             return false;
 
-        if (onAoE)
-        {
-            if (LocalPlayer.HasStatus(Buffs.FellhuntersVenom) &&
-                (ignoreRange || InActionRange(TwinfangThresh)))
-            {
-                actionID = OriginalHook(Twinfang);
-                return true;
-            }
+        uint weave = LocalPlayer.HasStatus(Buffs.HuntersVenom) ? TwinfangBite :
+            LocalPlayer.HasStatus(Buffs.SwiftskinsVenom) ? TwinbloodBite :
+            LocalPlayer.HasStatus(Buffs.FellhuntersVenom) ? TwinfangThresh :
+            LocalPlayer.HasStatus(Buffs.FellskinsVenom) ? TwinbloodThresh : 0;
 
-            if (LocalPlayer.HasStatus(Buffs.FellskinsVenom) &&
-                (ignoreRange || InActionRange(TwinbloodThresh)))
-            {
-                actionID = OriginalHook(Twinblood);
-                return true;
-            }
-
+        if (weave is 0 || !ActionLearned(weave))
             return false;
-        }
 
-        if (LocalPlayer.HasStatus(Buffs.HuntersVenom) &&
-            (!requireMelee || ignoreRange || InActionRange(OriginalHook(Twinfang))))
+        bool onAoE = weave is TwinfangThresh or TwinbloodThresh;
+        if (dedicatedAoE.HasValue)
         {
-            actionID = OriginalHook(Twinfang);
-            return true;
+            if (dedicatedAoE.Value != onAoE)
+                return false;
         }
-
-        if (LocalPlayer.HasStatus(Buffs.SwiftskinsVenom) &&
-            (!requireMelee || ignoreRange || InActionRange(OriginalHook(Twinblood))))
+        else
         {
-            actionID = OriginalHook(Twinblood);
-            return true;
+            bool advanced = IsEnabled(onAoE ? Preset.VPR_AoE_AdvancedMode : Preset.VPR_ST_AdvancedMode);
+            if (advanced && !IsEnabled(onAoE ? Preset.VPR_AoE_VicepitWeaves : Preset.VPR_ST_VicewinderWeaves))
+                return false;
+
+            if (!(onAoE && advanced && VPR_AoE_VicepitComboRangeCheck == 1) && !InActionRange(weave))
+                return false;
         }
 
-        return false;
+        actionID = OriginalHook(weave is TwinfangBite or TwinfangThresh ? Twinfang : Twinblood);
+        return true;
     }
 
     private static bool UseSerpentsIre(int hpThreshold = 0) =>
@@ -435,30 +427,43 @@ internal partial class VPR
             onAoE ? aoeHpThreshold : stHpThreshold);
     }
 
-    private static bool UseVicepitCombo(ref uint actionId, bool ignoreRange = false)
+    private static bool UseTwinbladeCombo(ref uint actionId, bool onAoE = false)
     {
-        if (LocalPlayer.HasStatus(Buffs.Reawakened))
+        if (!InTwinbladeCombo || LocalPlayer.HasStatus(Buffs.Reawakened))
             return false;
 
-        if (UsedSwiftskinsDen &&
-            (ignoreRange || InActionRange(HuntersDen)))
+        // Follow the active chain's settings, even if the target count changed.
+        if (UsedVicepit || UsedHuntersDen || UsedSwiftskinsDen)
         {
-            actionId = HuntersDen;
+            bool advanced = IsEnabled(Preset.VPR_AoE_AdvancedMode);
+            if (advanced && !IsEnabled(Preset.VPR_AoE_VicepitCombo))
+                return false;
+
+            uint den = UsedSwiftskinsDen ? HuntersDen : SwiftskinsDen;
+            if (!ActionLearned(den) || (!advanced || VPR_AoE_VicepitComboRangeCheck != 1) && !InActionRange(den))
+                return false;
+
+            actionId = den;
             return true;
         }
 
-        if (UsedVicepit &&
-            (ignoreRange || InActionRange(SwiftskinsDen)))
-        {
-            actionId = SwiftskinsDen;
-            return true;
-        }
+        bool advancedST = IsEnabled(Preset.VPR_ST_AdvancedMode);
+        if (advancedST && !IsEnabled(Preset.VPR_ST_VicewinderCombo))
+            return false;
 
-        return false;
+        if ((onAoE || !advancedST || IsEnabled(Preset.VPR_ST_UncoiledFury) || IsEnabled(Preset.VPR_ST_RangedUptime)) &&
+            !InMeleeRange())
+            return false;
+
+        if (!TryGetNextVicewinderCoil(advancedST && VPR_VicewinderBuffPrio, out uint coil) || !ActionLearned(coil))
+            return false;
+
+        actionId = coil;
+        return true;
     }
 
     private static bool UseVicepit(bool ignoreRange = false) =>
-        WithinGCD(Vicepit) && !LocalPlayer.HasStatus(Buffs.Reawakened) && !JustUsed(Vicepit) &&
+        !InTwinbladeCombo && WithinGCD(Vicepit) && !LocalPlayer.HasStatus(Buffs.Reawakened) && !JustUsed(Vicepit) &&
         !ShouldHoldNewTwinblade &&
         (ignoreRange || InActionRange(Vicepit)) &&
         (!HasBothBuffs || IreCD >= GCD * 4 || !ActionLearned(SerpentsIre));
@@ -498,32 +503,12 @@ internal partial class VPR
         WithinGCD(Vicewinder) && InActionRange(Vicewinder) && InCombat() &&
         !ShouldHoldNewTwinblade &&
         !IsComboExpiring(6) && !IsVenomExpiring(4) && !IsHoningExpiring(4) &&
-        !UsedVicewinder && !UsedHuntersCoil && !UsedSwiftskinsCoil &&
+        !InTwinbladeCombo &&
         !JustUsed(SerpentsIre, GCD * 4) && !JustUsed(Vicewinder) &&
         !JustUsed(Ouroboros) && !LocalPlayer.HasStatus(Buffs.Reawakened) &&
         (!HasBothBuffs ||
          IsEmpowermentExpiring(4) ||
          IreCD >= GCD * 3 && InBossEncounter() || !InBossEncounter() || !ActionLearned(SerpentsIre));
-
-    private static bool UseVicewinderCombo(
-        ref uint actionId,
-        bool vicewinderBuffPrio = false,
-        bool preferRangedWhenOor = false)
-    {
-        if (preferRangedWhenOor && !InMeleeRange())
-            return false;
-
-        if ((UsedVicewinder || UsedSwiftskinsCoil || UsedHuntersCoil) &&
-            ActionLearned(Vicewinder) &&
-            !LocalPlayer.HasStatus(Buffs.Reawakened) &&
-            TryGetNextVicewinderCoil(vicewinderBuffPrio, out uint coil))
-        {
-            actionId = coil;
-            return true;
-        }
-
-        return false;
-    }
 
     /// <summary> Next coil in the dread combo (shared by rotation and positional hints). </summary>
     private static bool TryGetNextVicewinderCoil(bool vicewinderBuffPrio, out uint coil)

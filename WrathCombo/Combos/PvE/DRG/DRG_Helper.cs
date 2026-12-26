@@ -203,7 +203,7 @@ internal partial class DRG
     private static bool UseMirageDive(bool onAoE = false, bool ignoreDoubleMirageHold = false)
     {
         if (!ActionReady(MirageDive) || !LocalPlayer.HasStatus(Buffs.DiveReady, out var diveReady) ||
-            OriginalHook(Jump) is not MirageDive || !InActionRange(MirageDive))
+            !InActionRange(MirageDive))
             return false;
 
         if (onAoE || ignoreDoubleMirageHold || !DRG_ST_DoubleMirage || IsLoTDActive ||

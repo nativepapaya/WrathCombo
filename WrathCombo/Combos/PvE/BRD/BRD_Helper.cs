@@ -328,6 +328,8 @@ internal partial class BRD
             return SongWanderer && SongTimerInSeconds <= 3 && gauge.Repertoire > 0 && BardHasTarget && CanBardWeave; // Dumps the Pitch perfect stacks before transition to mages
         }
 
+        bool ShouldPoolForRaging() => (!buffsEnabled || ragingEnabled) && RagingCD <= 30;
+
         //Bloodletter & Rain of Death Logic
         bool UsePooledBloodRain()
         {
@@ -336,20 +338,15 @@ internal partial class BRD
             {
                 if (BloodletterCharges == 3 && TraitLevelChecked(Traits.EnhancedBloodletter) ||
                     BloodletterCharges == 2 && !TraitLevelChecked(Traits.EnhancedBloodletter) ||
-                    BloodletterCharges > 0 && (BuffWindow || RagingCD > 30))
+                    BloodletterCharges > 0 && (BuffWindow || !ShouldPoolForRaging()))
                     return true;
             }
             return false;
         }
 
         //Sidewinder Logic
-        bool UsePooledSidewinder()
-        {
-            if (BuffWindow && RagingStrikesDuration < 18 || RagingCD > 30)
-                return true;
-
-            return false;
-        }
+        bool UsePooledSidewinder() =>
+            BuffWindow && RagingStrikesDuration < 18 || !ShouldPoolForRaging();
 
         #endregion
 
@@ -444,7 +441,7 @@ internal partial class BRD
             return true;
         }
 
-        if (CanWeave() && oGCDEnabled && (GetCooldownRemainingTime(RagingStrikes) > 2.7 || !buffsEnabled))
+        if (CanWeave() && oGCDEnabled && (!buffsEnabled || !ragingEnabled || RagingCD > 2.7))
         {
             if (ActionReady(EmpyrealArrow))
             {

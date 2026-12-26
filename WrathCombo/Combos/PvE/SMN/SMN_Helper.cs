@@ -750,9 +750,9 @@ internal partial class SMN
                 }
             }
 
-            if (IfritAstralFlowCyclone && LocalPlayer.HasStatus(Buffs.IfritsFavor) &&
-                GetTargetDistance() <= crimsonCycloneMeleeDistance  //Melee Check
-                || IfritAstralFlowStrike && LocalPlayer.HasStatus(Buffs.CrimsonStrike) && InMeleeRange()) //After Strike
+            if (egiAstralFlowEnabled &&
+                (IfritAstralFlowCyclone && LocalPlayer.HasStatus(Buffs.IfritsFavor) && GetTargetDistance() <= crimsonCycloneMeleeDistance ||
+                 IfritAstralFlowStrike && LocalPlayer.HasStatus(Buffs.CrimsonStrike) && InMeleeRange()))
             {
                 actionID = OriginalHook(AstralFlow);
                 return true;
@@ -827,7 +827,8 @@ internal partial class SMN
         public override bool HasCooldowns() =>
             HasPetPresent() &&
             IsOffCooldown(SearingLight) &&
-            IsOffCooldown(EnergyDrain);
+            IsOffCooldown(EnergyDrain) &&
+            (SMN_Opener_SkipSwiftcast == 2 || IsOffCooldown(Role.Swiftcast));
     }
 
     private sealed class SMNSyncedOpener : SMNOpenerBase
@@ -838,8 +839,7 @@ internal partial class SMN
         public override bool HasCooldowns() =>
             base.HasCooldowns() &&
             OriginalHook(Aethercharge) == SummonBahamut &&
-            ActionReady(SummonBahamut) &&
-            (SMN_Opener_SkipSwiftcast == 2 || IsOffCooldown(Role.Swiftcast));
+            ActionReady(SummonBahamut);
 
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
@@ -909,8 +909,7 @@ internal partial class SMN
         public override bool HasCooldowns() =>
             base.HasCooldowns() &&
             ActionReady(SummonSolarBahamut) &&
-            IsOffCooldown(SearingFlash) &&
-            IsOffCooldown(Role.Swiftcast);
+            IsOffCooldown(SearingFlash);
 
         public override List<Func<uint>> OpenerActions { get; set; } =
         [

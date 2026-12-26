@@ -8360,7 +8360,7 @@ public enum Preset
     #region Advanced Single Target DPS Combo
 
     [AutoAction(false, false)]
-    [ReplaceSkill(WHM.Stone1, WHM.Stone2, WHM.Stone3, WHM.Stone4, WHM.Glare1, WHM.Glare3)]
+    [ReplaceSkill(WHM.Stone1, WHM.Stone2, WHM.Stone3, WHM.Stone4, WHM.Glare1, WHM.Glare3, WHM.Aero, WHM.Aero2, WHM.Dia)]
     [ConflictingCombos(WHM_ST_Simple_DPS)]
     [JobInfo(Job.WHM)]
     [AdvancedDPSCombo]

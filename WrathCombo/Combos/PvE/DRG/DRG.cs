@@ -365,7 +365,7 @@ internal partial class DRG : Melee
                     if (CanDRGWeave(0.8f))
                     {
                         if (IsEnabled(Preset.DRG_AoE_HighJump) &&
-                            UseHighJump(true))
+                            UseHighJump(true, DRG_AoE_JumpMovingOrInRanged))
                             return OriginalHook(Jump);
 
                         if (IsEnabled(Preset.DRG_AoE_DragonfireDive) &&

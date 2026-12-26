@@ -649,6 +649,12 @@ internal partial class SGE
         return WrathOpener.Dummy;
     }
 
+    private static uint OpenerPhlegma(uint phlegma, uint dosis) =>
+        CurrentTarget is { IsDead: false, IsTargetable: true } target &&
+        !InActionRange(phlegma, target) && target.CanUseOn(dosis) && InActionRange(dosis, target)
+            ? dosis
+            : phlegma;
+
     private static readonly SGESyncedOpener Lvl70 =
         new(70, () => Dosis, () => EukrasianDosis, Phlegma, () => Toxikon);
     private static readonly SGESyncedOpener Lvl80 =
@@ -707,8 +713,8 @@ internal partial class SGE
             dosis, // 6
             dosis, // 7
             dosis, // 8
-            () => phlegma, // 9
-            () => phlegma, // 10
+            () => OpenerPhlegma(phlegma, dosis()), // 9
+            () => OpenerPhlegma(phlegma, dosis()), // 10
             dosis, // 11
             dosis, // 12
             dosis, // 13
@@ -733,9 +739,9 @@ internal partial class SGE
             () => Dosis3, // 6
             () => Dosis3, // 7
             () => Dosis3, // 8
-            () => Phlegma3, // 9
+            () => OpenerPhlegma(Phlegma3, Dosis3), // 9
             () => Psyche, // 10
-            () => Phlegma3, // 11
+            () => OpenerPhlegma(Phlegma3, Dosis3), // 11
             () => Dosis3, // 12
             () => Dosis3, // 13
             () => Dosis3, // 14
@@ -764,9 +770,9 @@ internal partial class SGE
             () => Dosis3, // 6
             () => Dosis3, // 7
             () => Dosis3, // 8
-            () => Phlegma3, // 9
+            () => OpenerPhlegma(Phlegma3, Dosis3), // 9
             () => Psyche, // 10
-            () => Phlegma3, // 11
+            () => OpenerPhlegma(Phlegma3, Dosis3), // 11
             () => Dosis3, // 12
             () => Dosis3, // 13
             () => Dosis3, // 14

@@ -764,7 +764,7 @@ internal partial class BLM
             return WithAmplifierWeave(action, spender, plan);
 
         if (IsInIcePhase && UseAoEIcePhaseGcd(ref action, targets, useTranspose,
-                !advanced || IsEnabled(Preset.BLM_AoE_Blizzard4Sub), advanced, timing, thunder))
+                !advanced || IsEnabled(Preset.BLM_AoE_Blizzard4Sub), timing, thunder))
             return WithAmplifierWeave(action, spender, plan);
 
         return OriginalHook(Blizzard2);
@@ -825,11 +825,11 @@ internal partial class BLM
 
     private static bool UseAoEIcePhaseGcd(
         ref uint actionID, int targets, bool useTranspose, bool useBlizzard4Sub,
-        bool flareTransposeRequiresNoUmbralHeart, ThunderTiming timing, uint thunder)
+        ThunderTiming timing, uint thunder)
     {
+        // After learning Umbral Heart, even a full MP bar only buys one Flare without hearts.
         if (IsUmbralHeartCapped ||
-            MP.Cur >= 5000 && ActionLearned(Flare) &&
-            (!flareTransposeRequiresNoUmbralHeart || !TraitLevelChecked(Traits.UmbralHeart)) ||
+            MP.Cur >= 5000 && ActionLearned(Flare) && !TraitLevelChecked(Traits.UmbralHeart) ||
             MP.Full && !ActionLearned(Flare))
         {
             if (useTranspose && ActionReady(Transpose))
@@ -898,7 +898,7 @@ internal partial class BLM
     private const int MovementScathe = 6;
 
     private static bool HasTriplecastChargesForMovement() =>
-        !BLM_ST_MovementOption[MovementDespair] ||
+        !BLM_ST_MovementOption[MovementTriplecast] ||
         GetRemainingCharges(Triplecast) > BLM_ST_TriplecastMovementCharges;
 
     private static (uint Action, Preset Preset, Func<bool> Logic)[]
@@ -970,7 +970,7 @@ internal partial class BLM
 
     #region Openers
 
-    // PrepullDelays snapshots the wait once. Use the live cast time instead.
+    // Fire III also needs a live cast-time check as Ley Lines or instant-cast effects change.
     private static unsafe bool ReadyToPrecastFire3() =>
         !BLM_Opener_PrepullBlock || InCombat() || PartyInCombat() ||
         CountdownActive && CountdownRemaining <= ActionManager.GetAdjustedCastTime(ActionType.Action, Fire3) / 1000f;

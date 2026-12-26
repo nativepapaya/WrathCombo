@@ -159,7 +159,7 @@ internal partial class DRK
             var deliriumTieToShadowSatisfied =
                 // ReSharper disable once SimplifyConditionalTernaryExpression
                 flags.HasFlag(Combo.ST) && flags.HasFlag(Combo.Adv) &&
-                TraitLevelChecked(Traits.BloodWeaponMastery) &&
+                ActionLearned(LivingShadow) &&
                 DRK_ST_DeliriumTieToLS == (int)LSTieIn.On
                     ? deliriumIsOddMinute ||
                       JustUsed(LivingShadow, (float) (GCD * 5))

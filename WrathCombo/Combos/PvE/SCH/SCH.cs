@@ -237,9 +237,15 @@ internal partial class SCH : Healer
                 return Consolation;
 
             if (InCombat() && IsOffCooldown(Indomitability) && ActionLearned(Indomitability))
-                return !HasAetherflow && ActionReady(Recitation)
-                    ? Recitation
-                    : Indomitability;
+            {
+                if (HasAetherflow || LocalPlayer.HasStatus(Buffs.Recitation))
+                {
+                    if (ActionReady(Indomitability))
+                        return Indomitability;
+                }
+                else if (ActionReady(Recitation))
+                    return Recitation;
+            }
 
             if (HasPetPresent() && !FairyBusy)
             {

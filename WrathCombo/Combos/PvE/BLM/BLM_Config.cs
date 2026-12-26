@@ -70,14 +70,14 @@ internal partial class BLM
                 case Preset.BLM_ST_Movement:
                     DrawHorizontalMultiChoice(BLM_ST_MovementOption,
                         FormatAndCache(Generics.Use0, Despair.ActionName()),
-                        FormatAndCache(BLM_Config.UseDespairWhenBelow1500MP, Despair.ActionName()), 7, 0);
+                        FormatAndCache(BLM_Config.UseDespairWhenBelow1500MP, Despair.ActionName()), 7, MovementDespair);
 
                     DrawPriorityInput(BLM_ST_MovementPriority,
                         7, 0, FormatAndCache(Generics.Action_Priority, Despair.ActionName()));
 
                     DrawHorizontalMultiChoice(BLM_ST_MovementOption,
                         FormatAndCache(Generics.Use0, Triplecast.ActionName()),
-                        FormatAndCache(BLM_Config.UseTriplecastWhenNoSwiftcast, Triplecast.ActionName(), Role.Swiftcast.ActionName()), 7, 1);
+                        FormatAndCache(BLM_Config.UseTriplecastWhenNoSwiftcast, Triplecast.ActionName(), Role.Swiftcast.ActionName()), 7, MovementTriplecast);
 
                     DrawPriorityInput(BLM_ST_MovementPriority,
                         7, 1, FormatAndCache(Generics.Action_Priority, Triplecast.ActionName()));
@@ -139,7 +139,7 @@ internal partial class BLM
                         FormatAndCache(BLM_Config.NotUnderLeylines, LeyLines.ActionName()),
                         FormatAndCache(BLM_Config.DoNotUseUnderLeylines, LeyLines.ActionName()), 1);
 
-                    if (BLM_ST_MovementOption[0])
+                    if (BLM_ST_MovementOption[MovementTriplecast])
                         DrawSliderInt(1, 2, BLM_ST_TriplecastMovementCharges,
                             Generics.HowManyChargesForMovement);
                     break;

@@ -342,7 +342,7 @@ internal partial class AST
                 .Where(x => ExistingCardBuffFree(x.BattleChara))
                 .ToList();
 
-            if (party.Count <= 1)
+            if (party.Count == 0)
                 return field = null;
 
             if (TryGetBestCardTarget(out var target))
