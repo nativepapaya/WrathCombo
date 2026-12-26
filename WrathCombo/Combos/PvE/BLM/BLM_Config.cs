@@ -338,7 +338,7 @@ internal partial class BLM
 
         public static UserBool
             BLM_Opener_Potion = new("BLM_Opener_Potion"),
-            BLM_Opener_DynamicThunder = new("BLM_Opener_DynamicThunder"),
+            BLM_Opener_DynamicThunder = new("BLM_Opener_DynamicThunder", true),
             BLM_Opener_PrepullBlock = new("BLM_Opener_PrepullBlock", true),
             BLM_AM_FieldMouseover = new("BLM_AM_FieldMouseover"),
             BLM_AmplifierXenoCD = new("BLM_AmplifierXenoCD"),
