@@ -199,6 +199,13 @@ public abstract class WrathOpener
     // Watch the falling edge even when no hotbar query occurs between cancel and the old pull time.
     internal void CheckCountdownCancellation()
     {
+        if (awaitingNewCountdown && CountdownActive)
+        {
+            // Track the new zero even when the opener button is not being polled.
+            expectedPull = DateTime.Now.AddSeconds(CountdownRemaining);
+            return;
+        }
+
         if (expectedPull is not { } pull || CountdownActive)
             return;
 
@@ -206,7 +213,10 @@ public abstract class WrathOpener
         // The countdown can disappear a frame before the projected zero.
         if (currentState != OpenerState.OpenerReady || InCombat() || PartyInCombat() ||
             (pull - DateTime.Now).TotalSeconds <= 0.1 || ShouldSkip(1))
+        {
+            awaitingNewCountdown = false;
             return;
+        }
 
         ResetOpener(stayReady: true);
         awaitingNewCountdown = true;
@@ -246,9 +256,10 @@ public abstract class WrathOpener
             CheckCountdownCancellation();
             if (awaitingNewCountdown)
             {
-                // A pre-pull buff may already be on cooldown. Do not hand the button to
-                // the normal rotation while the cancelled pull is still blocked.
-                if (!PartyInCombat() && !ShouldSkip(1))
+                // After a spent pre-buff, a restart alone is not enough to re-arm the
+                // script. Keep normal attacks blocked until it can start or the pull lands.
+                if (!InCombat() && !PartyInCombat() &&
+                    (!ShouldSkip(1) || CountdownRemaining > 0 && !HasCooldowns()))
                 {
                     actionID = All.Cease;
                     return true;
