@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Black Mage openers now skip Triplecast if your active stacks will last through the upcoming casts or you've already spent both charges. Manual Triplecast use no longer leaves the opener waiting for a charge.",
+  "Changelog": "Black Mage openers now time the pre-pull Fire III using your current cast time instead of a fixed four seconds, including when you enter or leave Ley Lines during the countdown.",
   "Tags": [
     "combo",
     "wrath",

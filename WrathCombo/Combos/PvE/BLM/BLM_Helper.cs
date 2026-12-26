@@ -969,9 +969,19 @@ internal partial class BLM
 
     #region Openers
 
+    // PrepullDelays snapshots the wait once. Use the live cast time instead.
+    private static unsafe bool ReadyToPrecastFire3() =>
+        !BLM_Opener_PrepullBlock || InCombat() || PartyInCombat() ||
+        CountdownActive && CountdownRemaining <= ActionManager.GetAdjustedCastTime(ActionType.Action, Fire3) / 1000f;
+
     private static bool TryOpenerSequence(ref uint actionID)
     {
         var opener = Opener();
+        // A hotbar lookup can advance past Cease before Fire III is sent.
+        // Re-arm the hold if haste changes or the countdown is cancelled.
+        if (opener.OpenerStep == 2 && !ReadyToPrecastFire3() && opener.CurrentState == OpenerState.OpenerReady)
+            opener.ResetOpener(stayReady: true);
+
         var next = actionID;
         if (!opener.FullOpener(ref next))
             return false;
@@ -1053,16 +1063,11 @@ internal partial class BLM
 
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
-            ([1], () => CountdownActive || InCombat() || !BLM_Opener_PrepullBlock),
+            ([1], ReadyToPrecastFire3),
             ([8], () => HasStatusEffect(Buffs.LeyLines))
         ];
 
         public override List<int> DelayedWeaveSteps { get; set; } = [8];
-
-        public override List<(int[] Steps, Func<float> HoldDelay)> PrepullDelays { get; set; } =
-        [
-            ([2], () => !BLM_Opener_PrepullBlock ? 0 : Math.Max(0, CountdownRemaining - 4))
-        ];
 
         public override bool HasCooldowns() =>
             MP.Full &&
