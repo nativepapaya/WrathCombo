@@ -1036,6 +1036,21 @@ internal partial class BLM
         internal override UserData ContentCheckConfig => BLM_Balance_Content;
         internal override bool IncludePot => BLM_Opener_Potion;
 
+        protected static bool SkipTriplecast(int casts)
+        {
+            // Manual weaves can spend the last charge after the opener starts.
+            if (GetRemainingCharges(Triplecast) == 0)
+                return true;
+
+            var buff = LocalPlayer.Status(Buffs.Triplecast);
+            if (buff.Stacks < casts)
+                return false;
+
+            // Each stack is consumed when its spell starts, not when the GCD ends.
+            float lastCastStart = Math.Max(RemainingGCD, AnimationLock) + (casts - 1) * GCD;
+            return buff.RemainingTimeOrZero() > lastCastStart;
+        }
+
         public override List<(int[] Steps, Func<bool> Condition)> SkipSteps { get; set; } =
         [
             ([1], () => CountdownActive || InCombat() || !BLM_Opener_PrepullBlock),
@@ -1071,6 +1086,7 @@ internal partial class BLM
         public BLMSyncedOpener(int level)
         {
             MinOpenerLevel = level;
+            SkipSteps.Add(([5], static () => SkipTriplecast(3)));
 
             // Triplecast covers three Fire IVs; Swiftcast makes the Manafont weave instant.
             OpenerActions =
@@ -1110,6 +1126,8 @@ internal partial class BLM
 
     private sealed class BLMLvl90Opener : BLMOpenerBase
     {
+        public BLMLvl90Opener() => SkipSteps.Add(([22], static () => SkipTriplecast(3)));
+
         public override int MinOpenerLevel => 90;
         public override int MaxOpenerLevel => 90;
 
@@ -1153,6 +1171,9 @@ internal partial class BLM
 
     internal class BLMStandardOpener : BLMOpenerBase
     {
+        // Blizzard III and IV are followed by instant Paradoxes.
+        public BLMStandardOpener() => SkipSteps.Add(([27], static () => SkipTriplecast(2)));
+
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1
@@ -1193,6 +1214,8 @@ internal partial class BLM
 
     internal class BLMFlareOpener : BLMOpenerBase
     {
+        public BLMFlareOpener() => SkipSteps.Add(([24], static () => SkipTriplecast(3)));
+
         public override List<Func<uint>> OpenerActions { get; set; } =
         [
             () => All.Cease, // 1

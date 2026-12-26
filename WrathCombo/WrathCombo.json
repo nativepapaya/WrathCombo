@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Black Mage adjusts Thunder, Polyglot and Ice spells as enemies spread out, uses fillers more efficiently before Transpose, and can finish a Flare sequence on the single-target button when only one enemy is in range.",
+  "Changelog": "Black Mage openers now skip Triplecast if your active stacks will last through the upcoming casts or you've already spent both charges. Manual Triplecast use no longer leaves the opener waiting for a charge.",
   "Tags": [
     "combo",
     "wrath",
