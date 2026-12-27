@@ -474,10 +474,10 @@ internal partial class BLM
     private static bool CanBridgeWithXenoglossy(bool usePolyglot) =>
         usePolyglot && HasPolyglot && ActionReady(Xenoglossy) && InActionRange(Xenoglossy);
 
-    private static bool AfterDespairThunder(float gcd)
+    private static bool UsedHighThunderAfter(uint previousSpell, float gcd)
     {
         if (!WasLastSpell(HighThunder) || !JustUsedOn(HighThunder, CurrentTarget, gcd + BaseActionQueue) ||
-            !JustUsed(Despair, 2 * gcd + BaseActionQueue))
+            !JustUsed(previousSpell, 2 * gcd + BaseActionQueue))
             return false;
 
         // Only consecutive spells count. An intervening ability doesn't break the pair.
@@ -490,7 +490,7 @@ internal partial class BLM
                 continue;
 
             if (++spells == 2)
-                return id == Despair;
+                return id == previousSpell;
         }
         return false;
     }
@@ -548,7 +548,7 @@ internal partial class BLM
                 }
             }
         }
-        else if (advanced && !IsEnabled(Preset.BLM_ST_Thunder) || !AfterDespairThunder(gcd))
+        else if (advanced && !IsEnabled(Preset.BLM_ST_Thunder) || !UsedHighThunderAfter(Despair, gcd))
             return false;
 
         // Recheck the remaining window and stack after Thunder; never chain Xenoglossies.
@@ -613,20 +613,38 @@ internal partial class BLM
         return false;
     }
 
+    private static bool ThunderBeforeTranspose(bool advanced)
+    {
+        if (!WasLastSpell(Paradox) || UmbralIceStacks != 3 || OriginalHook(Thunder) != HighThunder ||
+            SingleTargetThunder(advanced) != ThunderTiming.Now || !InActionRange(HighThunder))
+            return false;
+
+        // Keep the normal spender priority and don't compete for Amplifier's next weave.
+        if ((!advanced || IsEnabled(Preset.BLM_ST_UsePolyglot)) && OvercapPolyglotProtection)
+            return false;
+
+        return advanced && !IsEnabled(Preset.BLM_ST_Amplifier) ||
+               GetCooldownRemainingTime(Amplifier) + BaseAnimationLock >= RemainingGCD + GCD;
+    }
+
     private static bool UseIceWeave(
         ref uint actionID,
         bool useTranspose = true,
         bool useSwiftcast = true,
         bool useTriplecast = false,
         bool triplecastIgnoreLeyLines = true,
-        bool triplecastRequireChargeReserve = false)
+        bool triplecastRequireChargeReserve = false,
+        bool advanced = false)
     {
         if (!IsInIcePhase)
             return false;
 
-        if (useTranspose && MP.Full && JustUsed(Paradox) && !NeedsUmbralHearts && ActionReady(Transpose))
+        if (useTranspose && MP.Full && !NeedsUmbralHearts &&
+            (JustUsed(Paradox) || UsedHighThunderAfter(Paradox, GCD)) && ActionReady(Transpose))
         {
-            actionID = Transpose;
+            // Spend an already-due Thunderhead before the swap grants a fresh one.
+            // After High Thunder, Paradox can be older than JustUsed's usual three seconds.
+            actionID = ThunderBeforeTranspose(advanced) ? HighThunder : Transpose;
             return true;
         }
 

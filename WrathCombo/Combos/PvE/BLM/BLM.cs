@@ -183,7 +183,8 @@ internal partial class BLM : Caster
                     IsEnabled(Preset.BLM_ST_Swiftcast),
                     IsEnabled(Preset.BLM_ST_Triplecast),
                     BLM_ST_Triplecast_WhenToUse == 0,
-                    true))
+                    true,
+                    advanced: true))
                     return actionID;
 
                 if (IsEnabled(Preset.BLM_ST_Addle) && UseAddle())
