@@ -468,6 +468,33 @@ internal partial class BLM
         (allowMoving || !IsMoving() && TimeStoodStill > TimeSpan.FromSeconds(timeStillSeconds)) &&
         GetTargetHPPercent() > hpThreshold;
 
+    // Keep checking the bridge in the GCD queue, after the weave window closes.
+    private static bool CanBridgeManafont => WasLastSpell(Despair) || WasLastSpell(HighThunder);
+
+    private static bool CanBridgeWithXenoglossy(bool usePolyglot) =>
+        usePolyglot && HasPolyglot && ActionReady(Xenoglossy) && InActionRange(Xenoglossy);
+
+    private static bool AfterDespairThunder(float gcd)
+    {
+        if (!WasLastSpell(HighThunder) || !JustUsedOn(HighThunder, CurrentTarget, gcd + BaseActionQueue) ||
+            !JustUsed(Despair, 2 * gcd + BaseActionQueue))
+            return false;
+
+        // Only consecutive spells count. An intervening ability doesn't break the pair.
+        var actions = ActionWatching.CombatActions;
+        int spells = 0;
+        for (int i = actions.Count - 1; i >= 0; i--)
+        {
+            var (id, type) = actions[i];
+            if (type != ActionType.Action || id.ActionAttackType() != ActionWatching.ActionAttackType.Spell)
+                continue;
+
+            if (++spells == 2)
+                return id == Despair;
+        }
+        return false;
+    }
+
     private static bool UseManafont(
         ref uint actionID,
         bool canWeave,
@@ -492,7 +519,8 @@ internal partial class BLM
 
         // Keep the current weave free if Manafont will fit. Don't spend a GCD just to wait.
         float remaining = RemainingGCD;
-        if (canWeave && cooldown + BaseAnimationLock < remaining)
+        float weaveEnd = cooldown + BaseAnimationLock;
+        if (canWeave && weaveEnd < remaining)
         {
             if (amplify && CanWeave(2 * BaseAnimationLock, weaveLimit - 1))
                 return false;
@@ -501,22 +529,30 @@ internal partial class BLM
             return true;
         }
 
-        // Only the spell immediately after Despair can borrow a reserved stack.
-        if (amplify || !WasLastSpell(Despair) || cooldown + BaseAnimationLock >= remaining + GCD ||
-            !HasBattleTarget())
+        float gcd = GCD;
+        float nextWindowEnd = remaining + gcd;
+        if (amplify || weaveEnd >= nextWindowEnd + gcd || !HasBattleTarget())
             return false;
 
-        if (SingleTargetThunder(advanced) == ThunderTiming.Now)
+        if (WasLastSpell(Despair))
         {
-            uint thunder = OriginalHook(Thunder);
-            if (InActionRange(thunder))
+            // Beyond one GCD, start only with a naturally due High Thunder and a usable Xeno.
+            if (SingleTargetThunder(advanced) == ThunderTiming.Now)
             {
-                actionID = thunder;
-                return true;
+                uint thunder = OriginalHook(Thunder);
+                if (InActionRange(thunder) && (weaveEnd < nextWindowEnd ||
+                    thunder == HighThunder && CanBridgeWithXenoglossy(usePolyglot)))
+                {
+                    actionID = thunder;
+                    return true;
+                }
             }
         }
+        else if (advanced && !IsEnabled(Preset.BLM_ST_Thunder) || !AfterDespairThunder(gcd))
+            return false;
 
-        if (!usePolyglot || !HasPolyglot || !ActionReady(Xenoglossy) || !InActionRange(Xenoglossy))
+        // Recheck the remaining window and stack after Thunder; never chain Xenoglossies.
+        if (weaveEnd >= nextWindowEnd || !CanBridgeWithXenoglossy(usePolyglot))
             return false;
 
         actionID = Xenoglossy;

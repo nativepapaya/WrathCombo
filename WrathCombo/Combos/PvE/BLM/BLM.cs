@@ -26,7 +26,7 @@ internal partial class BLM : Caster
 
             bool canWeave = CanWeave();
             bool amplify = canWeave && UseAmplifier();
-            bool endOfFire = (canWeave || WasLastSpell(Despair)) && IsEndOfFirePhase;
+            bool endOfFire = (canWeave || CanBridgeManafont) && IsEndOfFirePhase;
             if (endOfFire && UseManafont(ref actionID, canWeave, amplify))
                 return actionID;
 
@@ -148,7 +148,7 @@ internal partial class BLM : Caster
             bool usePolyglot = IsEnabled(Preset.BLM_ST_UsePolyglot);
             bool canWeave = CanWeave();
             bool amplify = canWeave && useAmplifier && UseAmplifier();
-            bool endOfFire = (canWeave || WasLastSpell(Despair)) && IsEndOfFirePhase;
+            bool endOfFire = (canWeave || CanBridgeManafont) && IsEndOfFirePhase;
             if (endOfFire && IsEnabled(Preset.BLM_ST_Manafont) &&
                 UseManafont(ref actionID, canWeave, amplify, usePolyglot, advanced: true))
                 return actionID;

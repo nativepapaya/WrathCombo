@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "PvE rotation and opener fixes: cancelled countdowns, interrupted casts, synced opener readiness, proc and combo follow-ups, and switching between single-target and AoE. Also fixes Black Mage Triplecast reserves and AoE Flare setup, Summoner gap closing, healer targeting and tank mitigation. Burst-hold settings are unchanged.",
+  "Changelog": "Black Mage: after Despair, single-target rotations can use a due High Thunder followed by Xenoglossy if Manafont will be ready to weave before the next spell. Opener timing and AoE are unchanged.",
   "Tags": [
     "combo",
     "wrath",
