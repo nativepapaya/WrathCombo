@@ -1,4 +1,5 @@
 using Dalamud.Game.ClientState.JobGauge.Types;
+using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.ClientState.Statuses;
 using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -779,23 +780,57 @@ internal partial class BLM
 
     #region AoE GCDs
 
+    private static (int Count, IGameObject? Secondary) AoETargets()
+    {
+        if (!HasBattleTarget() || CurrentTarget is not { } primary)
+            return default;
+
+        // Freeze, Foul and High Thunder II share a target-centred 5y circle.
+        // Only distinguish one, two or three-plus enemies, without retargeting.
+        int count = 0;
+        bool includesPrimary = false;
+        IGameObject? secondary = null;
+        foreach (var enemy in EnemiesInRange(Freeze, primary))
+        {
+            if (++count == 3)
+                return (count, null);
+
+            if (enemy.GameObjectId == primary.GameObjectId)
+                includesPrimary = true;
+            else
+                secondary = enemy;
+        }
+
+        return (count, includesPrimary ? secondary : null);
+    }
+
+    private static uint AoEThunderSpell(int targets, IGameObject? secondary)
+    {
+        uint spell = OriginalHook(targets == 1 ? Thunder : Thunder2);
+        if (spell != HighThunder2 || secondary?.Status(Debuffs.HighThunder) is not { } dot)
+            return spell;
+
+        // Check our own DoT at cast time, not when the button is first queried.
+        const float protectSeconds = 12f;
+        return dot.RemainingTimeOrZero() >= protectSeconds + Math.Max(RemainingGCD, AnimationLock)
+            ? HighThunder
+            : spell;
+    }
+
     private static uint AoEGcd(bool useAmplifier, bool advanced)
     {
         bool useTranspose = !advanced || IsEnabled(Preset.BLM_AoE_Transpose);
         bool usePolyglot = HasPolyglot && (!advanced || IsEnabled(Preset.BLM_AoE_UsePolyglot));
         bool useThunder = (!advanced || IsEnabled(Preset.BLM_AoE_Thunder)) && LocalPlayer.HasStatus(Buffs.Thunderhead);
 
-        // These spells share Freeze's target-centred 5y circle. Recount for each
-        // decision so splitting or regrouping never changes the selected target.
-        int targets = (usePolyglot || useThunder || IsInIcePhase) && HasBattleTarget()
-            ? NumberOfEnemiesInRange(Freeze, CurrentTarget) : 0;
+        var (targets, secondary) = usePolyglot || useThunder || IsInIcePhase ? AoETargets() : default;
         uint spender = targets == 1 ? PolyglotSpell : Foul;
         AmplifierPlan plan = useAmplifier && usePolyglot ? PlanAmplifier(spender) : AmplifierPlan.Normal;
         bool canSpend = usePolyglot && ActionReady(spender);
         if (plan == AmplifierPlan.MakeRoom || canSpend && OvercapPolyglotProtection)
             return spender;
 
-        uint thunder = useThunder ? OriginalHook(targets == 1 ? Thunder : Thunder2) : 0;
+        uint thunder = useThunder ? AoEThunderSpell(targets, secondary) : 0;
         var timing = useThunder ? AoEThunderTiming(thunder, advanced ? BLM_AoE_ThunderHP : 0) : ThunderTiming.NotDue;
         if (timing == ThunderTiming.Now)
             return thunder;

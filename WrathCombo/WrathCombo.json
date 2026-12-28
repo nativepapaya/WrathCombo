@@ -7,7 +7,7 @@
   "Description": "This unofficial fork uses your existing Wrath Combo settings. Uninstall the original Wrath Combo before installing this fork. Use /wrath to open settings.",
   "RepoUrl": "https://github.com/nativepapaya/WrathCombo",
   "IconUrl": "https://s3.puni.sh/media/plugin/60/icon-2bwhkn3zf1f.png",
-  "Changelog": "Black Mage: when High Thunder is due after ice Paradox, single-target rotations can cast it before Transpose to keep a fresh Thunderhead for the next refresh. Opener timing and AoE are unchanged.",
+  "Changelog": "Black Mage: against two enemies, both AoE modes use High Thunder on your selected target when High Thunder II would overwrite at least 12 seconds of your own High Thunder on the other enemy.",
   "Tags": [
     "combo",
     "wrath",
