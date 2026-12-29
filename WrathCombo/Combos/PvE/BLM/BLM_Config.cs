@@ -67,6 +67,11 @@ internal partial class BLM
                         Generics.HPCheckAllEnemies, 1);
                     break;
 
+                case Preset.BLM_ST_Manafont:
+                    DrawAdditionalBoolChoice(BLM_ST_ManafontExtendedBridge,
+                        BLM_Config.ManafontExtendedBridge, BLM_Config.ManafontExtendedBridgeDesc);
+                    break;
+
                 case Preset.BLM_ST_Movement:
                     DrawHorizontalMultiChoice(BLM_ST_MovementOption,
                         FormatAndCache(Generics.Use0, Despair.ActionName()),
@@ -347,6 +352,7 @@ internal partial class BLM
             BLM_Fire1_Despair = new("BLM_Fire1_Despair"),
             BLM_Blizzard3_Despair = new("BLM_Blizzard3_Despair"),
             BLM_Fire4_Fire3 = new("BLM_Fire4_Fire3"),
+            BLM_ST_ManafontExtendedBridge = new("BLM_ST_ManafontExtendedBridge", true),
             BLM_ST_ThunderAuto = new("BLM_ST_ThunderAuto", true),
             BLM_ST_ManawardSolo = new("BLM_ST_ManawardSolo");
 

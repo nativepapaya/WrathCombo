@@ -172,18 +172,19 @@ internal partial class BLM
 
     private const float ThunderApplicationDelay = 0.76f;
 
-    private enum ThunderTiming { NotDue, Now, NextGcd }
+    private enum ThunderTiming { NotDue, Now, NextGcd, InTwoGcds }
 
-    private static ThunderTiming SingleTargetThunder(bool advanced = false)
+    private static ThunderTiming SingleTargetThunder(bool advanced = false, bool forecastManafont = false)
     {
         if (advanced && !IsEnabled(Preset.BLM_ST_Thunder))
             return ThunderTiming.NotDue;
 
         return GetThunderTiming(OriginalHook(Thunder), advanced ? ThunderHPThreshold() : 0,
-            advanced && !BLM_ST_ThunderAuto ? BLM_ST_ThunderRefresh.Value : null);
+            advanced && !BLM_ST_ThunderAuto ? BLM_ST_ThunderRefresh.Value : null, forecastManafont);
     }
 
-    private static ThunderTiming GetThunderTiming(uint spell, int hpThreshold, float? manualRefresh = null)
+    private static ThunderTiming GetThunderTiming(
+        uint spell, int hpThreshold, float? manualRefresh = null, bool forecastManafont = false)
     {
         if (!HasBattleTarget() || !LocalPlayer.HasStatus(Buffs.Thunderhead) ||
             !ActionReady(spell) || GetTargetHPPercent() <= hpThreshold ||
@@ -196,17 +197,22 @@ internal partial class BLM
             return ThunderTiming.Now;
 
         float remaining = dot.RemainingTimeOrZero();
-        if (manualRefresh is float seconds)
+        if (manualRefresh is float seconds && !forecastManafont)
             return remaining <= seconds ? ThunderTiming.Now : ThunderTiming.NotDue;
 
-        // Thunder lands about 0.76s after the instant cast. Use the same midpoint
-        // for the next GCD forecast without counting the queue lead twice.
+        // Project the normal refresh threshold from the first available spell slot.
+        // Manual refresh still uses the saved timer, not the automatic midpoint.
         float gcd = GCD;
-        float threshold = Math.Max(RemainingGCD, AnimationLock) + ThunderApplicationDelay + gcd * 0.5f;
+        float threshold = Math.Max(RemainingGCD, AnimationLock) +
+                          (manualRefresh ?? ThunderApplicationDelay + gcd * 0.5f);
         if (remaining <= threshold)
             return ThunderTiming.Now;
 
-        return remaining <= threshold + gcd ? ThunderTiming.NextGcd : ThunderTiming.NotDue;
+        if (remaining <= threshold + gcd)
+            return ThunderTiming.NextGcd;
+
+        return forecastManafont && remaining <= threshold + 2 * gcd
+            ? ThunderTiming.InTwoGcds : ThunderTiming.NotDue;
     }
 
     internal static int ThunderHPThreshold()
@@ -234,8 +240,12 @@ internal partial class BLM
         bool usePolyglot = true,
         bool alwaysSpendPolyglot = true,
         int polyglotMovementThreshold = 0,
-        int polyglotSaveUsage = 0)
+        int polyglotSaveUsage = 0,
+        bool advanced = false)
     {
+        if (useDespair && usePolyglot && TryExtendedManafont(ref actionID, advanced))
+            return true;
+
         if (usePolyglot &&
             ShouldSpendPolyglotInFire(alwaysSpendPolyglot, polyglotMovementThreshold, polyglotSaveUsage))
         {
@@ -475,9 +485,9 @@ internal partial class BLM
     private static bool CanBridgeWithXenoglossy(bool usePolyglot) =>
         usePolyglot && HasPolyglot && ActionReady(Xenoglossy) && InActionRange(Xenoglossy);
 
-    private static bool UsedHighThunderAfter(uint previousSpell, float gcd)
+    private static bool UsedSpellAfter(uint previousSpell, uint spell, float gcd)
     {
-        if (!WasLastSpell(HighThunder) || !JustUsedOn(HighThunder, CurrentTarget, gcd + BaseActionQueue) ||
+        if (!WasLastSpell(spell) || !JustUsedOn(spell, CurrentTarget, gcd + BaseActionQueue) ||
             !JustUsed(previousSpell, 2 * gcd + BaseActionQueue))
             return false;
 
@@ -494,6 +504,49 @@ internal partial class BLM
                 return id == previousSpell;
         }
         return false;
+    }
+
+    private static bool TryExtendedManafont(ref uint actionID, bool advanced)
+    {
+        // Only extend a finished fire line. Never displace Fire IV, Paradox or Flare Star.
+        if (MP.Cur is < 800 or >= 1600 || AstralFireStacks != 3 || AstralSoulStacks != 0 ||
+            !HasPolyglot || !TraitLevelChecked(Traits.EnhancedAstralFire) ||
+            Service.Configuration.MaximumWeavesPerWindow == 0 ||
+            advanced && (!BLM_ST_ManafontExtendedBridge || !IsEnabled(Preset.BLM_ST_Manafont)))
+            return false;
+
+        // After the first Xeno, reserve the remaining stack for after Thunder rather
+        // than spending it immediately in Simple mode. No sequence state is latched.
+        bool afterXeno = WasLastSpell(Xenoglossy);
+        if (!afterXeno && PolyglotStacks < 2)
+            return false;
+
+        float gcd = GCD;
+        float lead = Math.Max(RemainingGCD, AnimationLock);
+        float cooldown = GetCooldownRemainingTime(Manafont);
+        // Xeno -> Despair -> High Thunder -> Xeno -> Manafont. The shorter
+        // bridge already covers a cooldown that fits one spell sooner.
+        // Compare at the game's millisecond resolution so a boundary isn't shifted
+        // by floating-point subtraction of the queue lead.
+        int slots = afterXeno ? 3 : 4;
+        float recastMs = MathF.Round(gcd * 1000);
+        float weaveEndMs = MathF.Round((cooldown - lead + BaseAnimationLock) * 1000);
+        if (weaveEndMs < (slots - 1) * recastMs || weaveEndMs >= slots * recastMs ||
+            !ActionLearned(Manafont) ||
+            Services.ActionRequestIPC.ActionRequestIPCProvider.GetArtificialCooldown(ActionType.Action, Manafont) > 0)
+            return false;
+
+        if (!ActionReady(Despair) || !InActionRange(Despair) || !ActionReady(Xenoglossy) ||
+            !InActionRange(Xenoglossy) || !InActionRange(HighThunder) ||
+            afterXeno && !JustUsedOn(Xenoglossy, CurrentTarget, gcd + BaseActionQueue))
+            return false;
+
+        var due = afterXeno ? ThunderTiming.NextGcd : ThunderTiming.InTwoGcds;
+        if (SingleTargetThunder(advanced, forecastManafont: true) != due)
+            return false;
+
+        actionID = afterXeno ? Despair : Xenoglossy;
+        return true;
     }
 
     private static bool UseManafont(
@@ -537,8 +590,11 @@ internal partial class BLM
 
         if (WasLastSpell(Despair))
         {
-            // Beyond one GCD, start only with a naturally due High Thunder and a usable Xeno.
-            if (SingleTargetThunder(advanced) == ThunderTiming.Now)
+            // The manual timer can still be above its threshold during Despair's
+            // weave. Only project it to the reserved Thunder slot after Xeno.
+            bool projectManual = advanced && !BLM_ST_ThunderAuto && BLM_ST_ManafontExtendedBridge &&
+                                 UsedSpellAfter(Xenoglossy, Despair, gcd);
+            if (SingleTargetThunder(advanced, projectManual) == ThunderTiming.Now)
             {
                 uint thunder = OriginalHook(Thunder);
                 if (InActionRange(thunder) && (weaveEnd < nextWindowEnd ||
@@ -549,7 +605,7 @@ internal partial class BLM
                 }
             }
         }
-        else if (advanced && !IsEnabled(Preset.BLM_ST_Thunder) || !UsedHighThunderAfter(Despair, gcd))
+        else if (advanced && !IsEnabled(Preset.BLM_ST_Thunder) || !UsedSpellAfter(Despair, HighThunder, gcd))
             return false;
 
         // Recheck the remaining window and stack after Thunder; never chain Xenoglossies.
@@ -641,7 +697,7 @@ internal partial class BLM
             return false;
 
         if (useTranspose && MP.Full && !NeedsUmbralHearts &&
-            (JustUsed(Paradox) || UsedHighThunderAfter(Paradox, GCD)) && ActionReady(Transpose))
+            (JustUsed(Paradox) || UsedSpellAfter(Paradox, HighThunder, GCD)) && ActionReady(Transpose))
         {
             // Spend an already-due Thunderhead before the swap grants a fresh one.
             // After High Thunder, Paradox can be older than JustUsed's usual three seconds.

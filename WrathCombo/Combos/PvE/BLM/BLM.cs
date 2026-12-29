@@ -219,7 +219,8 @@ internal partial class BLM : Caster
                     usePolyglot && plan != AmplifierPlan.SaveLast,
                     false,
                     BLM_ST_PolyglotMovement,
-                    BLM_ST_PolyglotSaveUsage))
+                    BLM_ST_PolyglotSaveUsage,
+                    advanced: true))
                 return WithAmplifierWeave(actionID, Xenoglossy, plan);
 
             if (IsInIcePhase &&

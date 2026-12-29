@@ -161,6 +161,24 @@ namespace WrathCombo.Resources.Localization.JobConfigs {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Use Xenoglossy before Despair.
+        /// </summary>
+        internal static string ManafontExtendedBridge {
+            get {
+                return ResourceManager.GetString("ManafontExtendedBridge", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to When High Thunder is due after Despair and your spell GCD allows it, spends two Polyglot charges (including reserved charges) to reach Manafont. Shorter bridges are unchanged..
+        /// </summary>
+        internal static string ManafontExtendedBridgeDesc {
+            get {
+                return ResourceManager.GetString("ManafontExtendedBridgeDesc", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Will only use {0} when both HP is under the slider threshold, and when groupwide damage is incoming.
         /// </summary>
         internal static string ManawardHPThresholdAndGroupwideDesc {
